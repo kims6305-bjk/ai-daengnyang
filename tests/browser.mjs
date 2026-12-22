@@ -56,6 +56,21 @@ ok("4초 지연 안내", await shown(p, "#load [data-s=slow]"));
 await p.waitForTimeout(2000);
 ok("늦게라도 읽으면 안내가 사라짐", !(await shown(p, "#load [data-s=slow]")));
 
+p = await open("/", {}, (p) => p.route(INDEX, () => {})); // 끝내 답이 오지 않는다
+await p.waitForTimeout(20600);
+ok("20초 뒤에는 실패로 알리고 다시 시도를 권함", (await shown(p, "#load [data-s=fail]")) && (await shown(p, "#retry")));
+const WEEK = JSON.parse(await p.locator("#data").textContent()).week;
+for (const [days, want] of [[8, false], [10, true]]) for (const path of ["/", "/item/drug-202106092/"]) {
+  p = await open(path, {}, (p) => p.addInitScript((t) => { Date.now = () => t; }, new Date(WEEK + "T00:00:00").getTime() + days * 864e5));
+  ok(`측정 ${days}일 뒤 지난 자료 안내 ${want ? "보임" : "없음"} ${path}`, (await shown(p, "#old")) === want && (path !== "/" || (await shown(p, "#wk")) !== want));
+}
+p = await open("/404.html");
+ok("없는 주소 화면", (await p.locator("h1").innerText()).includes("아무것도 없어요") && (await p.locator(".lost svg").boundingBox()).width > 100);
+ok("없는 주소 화면이 옆으로 넘치지 않음", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+await p.tap(".lost .btn");
+await p.waitForURL("**/#my");
+ok("없는 주소에서 이름 찾기로", await shown(p, "#s"));
+
 p = await open("/", {}, (p) => p.addInitScript(() => { Storage.prototype.setItem = () => { throw new Error("막힘"); }; }));
 ok("저장 차단 안내", await shown(p, "#s-blocked"));
 

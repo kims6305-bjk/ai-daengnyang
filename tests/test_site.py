@@ -191,7 +191,7 @@ def test_banned_words(pages):
 
 def test_core_content_without_js(pages, site):
     home = visible(pages[""])
-    for text in ("출처: GenRank.com", f"측정 주 {site['week']}", "수의사 검수 전", "AI 답에 나온 이름 중에는 없어요", "읽지 못했습니다", "4초가 넘었습니다",
+    for text in ("출처: GenRank.com", f"측정 주 {site['week']}", "수의사 검수 전", "AI 답에 나온 이름 중에 없을 뿐이에요", "읽지 못했습니다", "4초가 넘었습니다",
                  "저장을 막고 있습니다", "공유 주소가 잘못", "뺄 것", "대신 고를 것", "ASPCA 개·고양이 목록 모두에 독성"):
         assert text in home or text in re.sub(r"\s+", " ", home), text
     for q in site["questions"]:
@@ -204,7 +204,7 @@ def test_core_content_without_js(pages, site):
 
 
 def test_no_key_and_no_noindex(dist):
-    files = [p for p in dist.rglob("*") if p.suffix in (".html", ".js", ".json", ".txt", ".xml")]
+    files = [p for p in dist.rglob("*") if p.suffix in (".html", ".js", ".json", ".txt", ".xml") and p.name != "404.html"]  # 없는 주소 화면만 색인을 막는다
     files += [p for p in ROOT.glob("*") if p.suffix in (".py", ".mjs", ".md")]
     assert len(files) > 100
     for p in files:
@@ -1148,3 +1148,16 @@ def test_untoken():
     assert weekly_update.untoken(s) == '{"url": "https://cafe.naver.com/abc/12", "t": "(https://cafe.naver.com/abc/12) 좋아요"}'
     for f in (build.ROOT / "shared").glob("genrank*/*.json"):
         assert "?art=" not in weekly_update.untoken(f.read_text())
+
+
+def test_lost_and_old(site, tmp_path):
+    """없는 주소 화면은 사이트맵에 없고, 어느 깊이에서도 링크가 맞는다. 지난 자료 안내는 모든 쪽에 숨겨 둔다."""
+    out = tmp_path / "dist"
+    build.build("https://a.test/sub", dist=out)
+    lost = (out / "404.html").read_text()
+    assert '<base href="/sub/">' in lost and 'content="noindex"' in lost and "괜찮은 이름이라는 뜻은 아니에요" in lost
+    assert "404" not in (out / "sitemap.xml").read_text()
+    pages = list(out.rglob("index.html"))
+    assert len(pages) == 128
+    for f in pages:
+        assert re.search(r'id="old" role="status" hidden>\d+월 \d+일 측정을 아직 받지 못했어요', f.read_text()), f

@@ -7,7 +7,7 @@ import shutil
 from collections import Counter
 from html import escape as h
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import art
 from judge import CHOCO_BAR, CHOCO_G, NOT_OK, PET, RANGE, against, before, cacao_text, gram_edge, hits, josa, judge, mgkg, num, polite, ratio, reference, same, weight_edge
@@ -633,6 +633,7 @@ def page(site, base, path, title, desc, body, ids, og, more=None):
 <body>{art.sprite(shapes)}
 <a class="skip" href="#main">본문으로</a>
 <header><a class="logo" href="{up or "./"}">댕냥이</a><nav><a class="nq" href="{up}#questions">질문 {len(site["questions"])}개</a><a href="{up}#my">우리 집 목록</a><a class="now" href="#ate">벌써 먹었어요</a></nav></header>
+<p class="old" id="old" role="status" hidden>{day_ko(next_week(site))} 측정을 아직 받지 못했어요. 지금 보이는 것은 {day_ko(site["week"])}에 잰 지난 자료예요. {ext(GR, "GenRank.com에서 최신 답 보기")}</p>
 <main id="main">
 {body}
 </main>
@@ -853,7 +854,7 @@ def home(site, base):
 <div id="load" class="state" role="status"><p data-s="loading" hidden>이름 자료를 읽고 있습니다.</p>
 <p data-s="slow" hidden>4초가 넘었습니다. 연결이 느린 것 같아요. 계속 읽고 있으니 조금만 기다려 주세요.</p>
 <p data-s="fail" hidden>이름 자료를 읽지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요. <button type="button" id="retry">다시 시도</button></p>
-<p data-s="empty" hidden>AI 답에 나온 이름 중에는 없어요. <b>여기 없다고 괜찮은 게 아니에요.</b> {lists} 띄어쓰기를 빼거나 일부만 넣으면 찾을 때도 있어요.</p>
+<p data-s="empty" hidden><b>여기 없다고 괜찮은 게 아니에요.</b> AI 답에 나온 이름 중에 없을 뿐이에요. {lists} 띄어쓰기를 빼거나 일부만 넣으면 찾을 때도 있어요.</p>
 <p data-s="part" hidden>이 낱말이 든 이름만 찾았고, 아직 판정하지 못한 것들이에요. 찾으신 것 자체는 AI 답에 없을 수 있어요. <b>여기 없다고 괜찮은 게 아니에요.</b> {lists}</p></div>
 <ol id="found" class="found"></ol></div>
 <h3>우리 집 목록</h3>
@@ -1018,6 +1019,23 @@ def item_page(site, base, item):
 
 # ---------- 쓰기 ----------
 
+def lost_page(site, base):
+    """없는 주소. 어느 깊이에서 열려도 링크가 맞도록 base를 쓰고, 고를 것이 없어 site.js는 싣지 않는다."""
+    return f'''<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="{urlsplit(base).path}/"><title>없는 주소예요 | 댕냥이</title><meta name="robots" content="noindex">
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<body>{art.sprite({"cat", "soil"})}
+<header><a class="logo" href="./">댕냥이</a><nav><a class="nq" href="./#questions">질문 {len(site["questions"])}개</a><a href="./#my">우리 집 목록</a><a class="now" href="./#ate">벌써 먹었어요</a></nav></header>
+<main class="lost"><svg viewBox="{art.VIEW["cat"]}" aria-hidden="true"><use href="#a-cat"/></svg>
+<h1>여기엔 아무것도 없어요</h1>
+<p>주소가 잘렸거나, 새 측정에서 빠진 이름이라 쪽이 없어졌어요. <b>쪽이 없다고 괜찮은 이름이라는 뜻은 아니에요.</b></p>
+<p class="acts"><a class="btn" href="./#my">이름으로 다시 찾기</a> <a class="btn" href="./">처음으로</a></p>
+<p>벌써 먹었다면 찾지 말고 <a href="./#ate">병원에 먼저 전화하세요</a>.</p></main>
+<footer><p><b>출처: {ext(GR, "GenRank.com")}</b> 측정 주 {site["week"]}</p></footer>
+</body></html>'''
+
+
 def ics(week):
     day = dt.date.fromisoformat(week) + dt.timedelta(days=7)
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//daengnyang//KO", "BEGIN:VEVENT", f"UID:{day}@daengnyang",
@@ -1043,6 +1061,7 @@ def build(base, data=SHARED, dist=ROOT / "dist"):
     for path, html in pages.items():
         (tmp / path).mkdir(parents=True, exist_ok=True)
         (tmp / path / "index.html").write_text(html)
+    (tmp / "404.html").write_text(lost_page(site, base))  # Vercel이 없는 주소에서 404와 함께 보여 준다
     (tmp / "data").mkdir()
     (tmp / "data/index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
     (tmp / "icon.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 0 130 130">{art.SYMBOLS["cat"]}</svg>')

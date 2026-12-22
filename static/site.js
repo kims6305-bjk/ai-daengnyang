@@ -521,11 +521,12 @@ function search() {
 
 function loadIndex() {
   state("loading");
-  const slow = setTimeout(() => state("slow"), 4000);
-  fetch(`${UP}data/index.json`).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  const stop = new AbortController();
+  const slow = setTimeout(() => state("slow"), 4000), late = setTimeout(() => stop.abort(), 20000); // 20초가 지나면 그만 기다리고 다시 시도를 권한다
+  fetch(`${UP}data/index.json`, { signal: stop.signal }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then((d) => { index = d; search(); renderMy(); names(); script(); })
     .catch(() => { index = null; state("fail"); })
-    .finally(() => clearTimeout(slow));
+    .finally(() => { clearTimeout(slow); clearTimeout(late); });
 }
 
 // ---------- 병원에 말할 문장 ----------
@@ -643,6 +644,9 @@ function nextSunday() {
 }
 
 // ---------- 시작 ----------
+// 측정일은 일요일, 갱신은 월요일. 화요일까지 새 자료가 없으면 지난 자료라고 알린다
+$("#old").hidden = Date.now() < new Date(`${DATA.week}T00:00:00`).getTime() + 9 * 864e5;
+if (!$("#old").hidden && $("#wk")) $("#wk").hidden = true; // 지난 자료를 "이번 주"라고 부르지 않는다
 if (matchMedia("(max-width: 899px)").matches) $$(".qk").slice(1).forEach((d) => (d.open = false));
 names();
 readHash();

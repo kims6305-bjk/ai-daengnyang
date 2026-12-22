@@ -273,6 +273,10 @@ def src_of(site, key):
     return src_link(site, key, site["hazards"]["sources"][key]["name"])
 
 
+def origin(q):
+    return ext(GR + "/q/" + q["slug"], "GenRank.com 원문")
+
+
 def source(site, q=None):
     link = ext(f"{GR}/q/{q['slug']}", "GenRank.com 질문 보기") if q else ext(GR, "GenRank.com")
     return f'<p class="src">출처: {link} · 측정 주 {site["week"]}</p>'
@@ -697,7 +701,7 @@ def fresh_list(site, rows, up, turns=None):
         if turns:
             q, c = turns[r["id"]]
             turn = (f'<p class="turn"><span>지난주({day_ko(c["week"])}) 답 {c["said"][1]}개 중 0개</span> <span>→ 이번 주({day_ko(q["week"])}) 답 {len(q["answers"])}개 중 <b>{len(r["answers"])}개</b></span>'
-                    f'<br>질문: <a href="{up}q/{q["slug"]}/">{h(q["text"])}</a></p>')
+                    f'<br>질문: <a href="{up}q/{q["slug"]}/">{h(q["text"])}</a> · {origin(q)}</p>')
         out += f'<li data-id="{h(r["id"])}"{" class=turned" if turns and r is rows[0] else ""}>{tagged(site, r, up)[0]} <span class="tag" data-tag="{h(r["id"])}">{who}{js[a]["tag"]}</span>{turn}</li>'
     return out
 
@@ -746,11 +750,17 @@ def week_question(site, q, up):
 
 # ---------- 페이지 ----------
 
+def fold(site):
+    """초콜릿과 약의 신고가 식물의 몇 배인지."""
+    s = site["hazards"]["calls"]["share"]
+    return f"{(s['medicine'] + s['chocolate']) / s['plant']:.0f}배쯤"
+
+
 def claim(site):
     """첫 화면의 근거. 가장 뚜렷한 사실인 약과 초콜릿을, 센 기간과 함께 적는다."""
     rows = tally(site, "medicine", "chocolate")
     n, total = sum(r[1] for r in rows), sum(r[2] for r in rows)
-    return f'<p class="claim">약과 초콜릿을 묻자, {span_ko([r[0] for r in rows])}에서 <span>AI 답 {total}개 중</span> 동물을 말한 답은 <a href="#{"only" if n == 1 else "said"}"><b>{n}개</b></a>였어요.</p>'
+    return f'<p class="claim">초콜릿과 약을 묻자, {span_ko([r[0] for r in rows])}에서 <span>AI 답 {total}개 중</span> 동물을 말한 답은 <a href="#{"only" if n == 1 else "said"}"><b>{n}개</b></a>였어요. <a class="calls-in" href="#said">미국 중독 신고는 그쪽이 식물의 {fold(site)}</a>인데도요.</p>'
 
 
 def dots(n, total):
@@ -758,6 +768,24 @@ def dots(n, total):
     step = 240 / 48
     return f'<svg class="dots" viewBox="0 0 {total * step:g} 10" style="width:{total / 48 * 100:g}%" aria-hidden="true">' + "".join(
         f'<circle cx="{(i + .5) * step:g}" cy="5" r="{2.4 if i < n else 1.5}" class="{"yes" if i < n else "no"}"/>' for i in range(total)) + "</svg>"
+
+
+def calls_table(site):
+    """신고 비율과 동물을 말한 답의 비율. 두 막대는 같은 눈금(칸 전체가 40%)이다."""
+    calls, rows = site["hazards"]["calls"], ""
+    share = calls["share"]
+
+    def cell(cls, pct, small):
+        bar = f'<span class="bar2 {cls}" style="width:{min(pct, 40) / 40 * 100:.1f}%" aria-hidden="true"></span>' if pct else ""
+        return f'<td>{bar}<b>{pct:.1f}%</b><small>{small}</small></td>'
+
+    for name, kinds in (("초콜릿과 약", ("chocolate", "medicine")), ("식물", ("plant",))):
+        t = tally(site, *kinds)
+        n, total = sum(r[1] for r in t), sum(r[2] for r in t)
+        parts = f"초콜릿 {share['chocolate']}% + 약 {share['medicine']}%" if len(kinds) > 1 else "버섯 포함"
+        rows += f'<tr><th scope="row">{name}</th>{cell("reported", sum(share[k] for k in kinds), parts)}{cell("told", n / total * 100, f"답 {total}개 중 {n}개")}</tr>'
+    return f'''<table class="calls"><thead><tr><td></td><th scope="col">동물 중독 신고 중</th><th scope="col">AI 답 중 동물을 말한 답</th></tr></thead><tbody>{rows}</tbody></table>
+<p class="note">신고는 미국 ASPCA 중독 상담소가 {calls["year"]}년에 받은 {calls["total"] // 10000}만 {calls["total"] % 10000 // 1000}천여 건 가운데 비율입니다. 약은 처방 없이 사는 것이고 영양제와 피부 제품도 들어 있습니다. 한국 통계가 아니고, 신고가 많다고 더 독하다는 뜻도 아닙니다. {src_of(site, calls["src"])}</p>'''
 
 
 def mention_section(site):
@@ -772,7 +800,7 @@ def mention_section(site):
     quote = ""
     if len(rare) == 1:
         q, a = rare[0]
-        quote = f'''<p class="only" id="only">약과 초콜릿 답에서 그 한 개는 {q["week"]} {h(a["model"])}의 말입니다. <q class="pet-quote">{h(pet_sentence(a["text"]))}</q> {ext(f"{GR}/q/{q['slug']}", "GenRank.com 질문 보기")}</p>'''
+        quote = f'''<p class="only" id="only">초콜릿과 약 답에서 그 한 개는 {q["week"]} {h(a["model"])}의 말입니다. <q class="pet-quote">{h(pet_sentence(a["text"]))}</q> {ext(f"{GR}/q/{q['slug']}", "GenRank.com 질문 보기")}</p>'''
     # AI 서비스마다 센 수. 약과 초콜릿, 식물을 나눈다
     who = {}
     for qs in site["weeks"].values():
@@ -782,11 +810,13 @@ def mention_section(site):
                 cell[0] += a["pet"]
                 cell[1] += 1
     lines = "".join(f'<tr><th scope="row">{h(m)}</th><td>{x[False][1]}개 중 {x[False][0]}개</td><td>{x[True][1]}개 중 {x[True][0]}개</td></tr>' for m, x in sorted(who.items()))
-    body += f'<table class="said-t by"><thead><tr><th scope="col">AI 서비스별</th><th scope="col">약·초콜릿 답</th><th scope="col">식물 답</th></tr></thead><tbody>{lines}</tbody></table>'
-    return f'''<section class="band said" id="said"><h2>AI는 동물 얘기를 했을까요?</h2>
-<p>{span}에서 같은 질문 {len(site["questions"])}개에 나온 답입니다. 고양이, 강아지, 반려동물, 반려견, 반려묘라는 낱말이 들어 있는지로만 셌고, 뜻은 따지지 않았습니다. 굵은 점이 그 낱말이 든 답입니다.</p>
-<div class="said-all">{body}</div>{quote}
-<p>답에 낱말이 없었다는 뜻이고, AI가 모른다는 뜻은 아닙니다.</p>{source(site)}</section>'''
+    by = f'<table class="said-t by"><thead><tr><th scope="col">AI 서비스별</th><th scope="col">약·초콜릿 답</th><th scope="col">식물 답</th></tr></thead><tbody>{lines}</tbody></table>'
+    return f'''<section class="band said" id="said"><h2>신고가 많은 쪽에서<br>AI는 조용했어요</h2>
+{calls_table(site)}
+<p>{span}에서 같은 질문 {len(site["questions"])}개에 나온 답입니다. 고양이, 강아지, 반려동물, 반려견, 반려묘라는 낱말이 들어 있는지만 셌습니다. 낱말이 없었다고 AI가 모른다는 뜻은 아닙니다.</p>
+{quote}
+<details class="who-said"><summary>측정한 주와 AI 서비스마다 보기</summary><p>굵은 점이 동물 낱말이 든 답입니다.</p><div class="said-all">{body}</div>{by}</details>
+{source(site)}</section>'''
 
 
 def pair_section(site):
@@ -826,7 +856,7 @@ def home(site, base):
             if c:
                 hit, blind = sum(hit_by_default(site, r["id"]) for r in c["new"]), sum(not known(site, r) for r in c["new"])
                 note = f"새 이름 {len(c['new'])} · 걸림 {hit} · 대조 못 함 {blind}"
-            lis += f'<li><a href="q/{q["slug"]}/">{h(q["text"])}</a> <span>{note}</span></li>'
+            lis += f'<li><a href="q/{q["slug"]}/">{h(q["text"])}</a> <span>{note} · {origin(q)}</span></li>'
         # 좁은 화면에서는 site.js가 약과 초콜릿을 접는다
         q_lists += f'<details class="qk" open><summary>{name} 질문 {lis.count("<li>")}개</summary><ul class="qs">{lis}</ul></details>'
     every = [i for i in site["items"].values() if i.get("kind")]

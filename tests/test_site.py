@@ -861,7 +861,7 @@ def test_mentions_by_service(site, pages):
     assert len(want) == 6 and sum(x[0] for x in want.values()) == 1 and sum(x[2] for x in want.values()) == 27
     for m, (a, b, c, d) in want.items():
         assert f"{m} {b}개 중 {a}개 {d}개 중 {c}개" in table, m
-    assert "낱말이 들어 있는지로만 셌고" in pages[""]
+    assert "낱말이 들어 있는지만 셌습니다" in pages[""]
     assert re.search(r'<p class="claim">.*?<a href="#only"><b>1개</b></a>', pages[""]) and 'id="only"' in pages[""]
 
 
@@ -962,7 +962,8 @@ def test_question_list_wording(site, pages):
     for slug, note in notes:
         new = site["compare"][slug]["new"]
         want = (len(new), sum(build.hit_by_default(site, r["id"]) for r in new), sum(not site["items"][r["id"]].get("kind") for r in new))
-        assert note == "새 이름 {} · 걸림 {} · 대조 못 함 {}".format(*want), slug
+        assert note.split(" · <a")[0] == "새 이름 {} · 걸림 {} · 대조 못 함 {}".format(*want), slug
+        assert f'href="https://www.genrank.com/ko-kr/q/{slug}"' in note
 
 
 def test_meaning_is_said_instead_of_the_word_limit(pages):
@@ -1161,3 +1162,18 @@ def test_lost_and_old(site, tmp_path):
     assert len(pages) == 128
     for f in pages:
         assert re.search(r'id="old" role="status" hidden>\d+월 \d+일 측정을 아직 받지 못했어요', f.read_text()), f
+
+
+def test_calls_and_answers_side_by_side(site, pages):
+    """신고 비율과 AI 답을 견준 표. 수는 자료에서 세고, 신고 통계의 한계를 바로 옆에 적는다."""
+    calls = site["hazards"]["calls"]
+    text = squeeze(re.search(r'<table class="calls">.*?</table>\n<p class="note">.*?</p>', pages[""], re.S).group(0))
+    s = calls["share"]
+    assert f"{s['chocolate'] + s['medicine']:.1f}%" in text and f"{s['plant']}%" in text
+    for kinds in (("chocolate", "medicine"), ("plant",)):
+        rows = build.tally(site, *kinds)
+        n, total = sum(r[1] for r in rows), sum(r[2] for r in rows)
+        assert f"답 {total}개 중 {n}개" in text and f"{n / total * 100:.1f}%" in text
+    assert "한국 통계가 아니고" in text and "더 독하다는 뜻도 아닙니다" in text
+    assert site["hazards"]["sources"][calls["src"]]["url"] in pages[""]
+    assert f"식물의 {round((s['medicine'] + s['chocolate']) / s['plant'])}배쯤" in pages[""]

@@ -203,6 +203,10 @@
   "msd_macadamia": {
    "name": "MSD Veterinary Manual, Macadamia Nut Toxicosis in Dogs",
    "url": "https://www.msdvetmanual.com/toxicology/food-hazards/macadamia-nut-toxicosis-in-dogs"
+  },
+  "aspca_calls": {
+   "name": "ASPCApro, Top 10 Pet Toxins of 2025",
+   "url": "https://www.aspcapro.org/resource/top-10-pet-toxins-2025"
   }
  },
  "items": [
@@ -2939,6 +2943,16 @@
    "quote": "2.4 g/kg",
    "quote_checked": "2026-12-22",
    "src": "msd_macadamia"
+  }
+ },
+ "calls": {
+  "src": "aspca_calls",
+  "year": 2025,
+  "total": 376000,
+  "share": {
+   "medicine": 16.9,
+   "chocolate": 13.6,
+   "plant": 7.5
   }
  }
 }

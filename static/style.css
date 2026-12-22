@@ -525,3 +525,21 @@ footer p + p, footer details + p { margin-top: 10px; }
 .lost { max-width: 560px; margin: auto; padding: 32px 16px 56px; }
 .lost svg { width: 170px; height: 150px; }
 .lost p { margin-top: 14px; }
+
+/* 신고와 AI 답을 같은 눈금으로 견준다 */
+.calls { width: 100%; margin-top: 12px; border-collapse: collapse; table-layout: fixed; font-size: 14.5px; line-height: 1.35; }
+.calls th { text-align: left; font-weight: 700; letter-spacing: -.03em; }
+.calls tr > :first-child { width: 24%; }
+.calls td b { font-size: 21px; letter-spacing: -.03em; }
+.calls small { display: block; font-size: 13px; color: var(--soft); letter-spacing: -.03em; }
+.calls thead :is(td, th) { padding: 0 8px 4px 0; border: 0; font-size: 13.5px; color: var(--soft); }
+.calls tbody :is(th, td) { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); vertical-align: bottom; }
+.bar2 { display: block; min-width: 2px; height: 14px; margin-bottom: 3px; }
+.bar2.reported { background: var(--red); }
+.bar2.told { background: var(--ink); }
+.who-said { margin-top: 10px; }
+.who-said summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.claim a { text-underline-offset: 4px; }
+.qs span a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-weight: 600; }
+#only { scroll-margin-top: 16px; }
+.calls + .note { margin: 10px 0 14px; }

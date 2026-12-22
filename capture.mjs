@@ -14,7 +14,19 @@ await phone.tap(".pet[data-pet=cat]");
 await phone.waitForTimeout(2200);
 await phone.screenshot(jpg("assets/shots/phone-after.jpg"));
 
-// 상태 안내 네 가지. 상황을 일부러 만들어 찍는다
+await phone.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+await phone.selectOption("#q", "health-otc-best-pain-relief");
+await phone.waitForTimeout(2200);
+await phone.screenshot(jpg("assets/shots/phone-pills.jpg"));
+await phone.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("#said").offsetTop); });
+await phone.screenshot(jpg("assets/shots/phone-calls.jpg"));
+// 지난 측정 주에 목록을 담아 둔 사람이 다시 왔을 때
+await phone.evaluate(() => { const me = JSON.parse(localStorage.getItem("daengnyang")); localStorage.setItem("daengnyang", JSON.stringify({ ...me, week: DATA.prev, list: [{ id: "drug-202106092", week: DATA.prev }] })); });
+await phone.goto(base + "/?again");
+await phone.waitForSelector("#news:not([hidden])");
+await phone.screenshot(jpg("assets/shots/phone-again.jpg"));
+
+// 상태 안내 다섯 가지. 상황을 일부러 만들어 찍는다
 const INDEX = "**/data/index.json", shot = (name) => phone.screenshot(jpg(`assets/shots/state-${name}.jpg`));
 const find = () => phone.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("#my").offsetTop); });
 await phone.evaluate(() => localStorage.clear());
@@ -46,5 +58,5 @@ for (const p of paths) {
   await og.waitForTimeout(550);
   await og.screenshot(jpg(`assets/og/${p ? `${kind}-${id}` : "home"}.jpg`));
 }
-console.log(`og ${paths.length}장, 화면 8장`);
+console.log(`og ${paths.length}장, 화면 11장`);
 await b.close();

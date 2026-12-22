@@ -215,6 +215,14 @@ function drawScene(scene, animate) {
     if (!$(".thing", s) && !lying) s.insertAdjacentHTML("beforeend", art(scene.dataset.kind === "plant" ? "soil" : "dust", "trace"));
   });
   falling.forEach(([t, n]) => drop(t, before.get(t), n));
+  if (animate) follow(scene);
+}
+
+/** 폰에서 바닥의 이름표가 첫 화면 바로 아래로 밀리면 그만큼만 따라 내려간다. 결과 문장이 가려질 만큼 멀면 두지 않는다. */
+function follow(scene) {
+  const names = $$(".fallen b", scene).map((b) => b.getBoundingClientRect().bottom);
+  const under = Math.max(0, ...names) - innerHeight;
+  if (under > 0 && under < 110) scrollBy({ top: under + 6 });
 }
 
 function drop(thing, from, n) {
@@ -396,7 +404,7 @@ function ask(slug) {
   $$(".scene, .groups").forEach((el) => el.toggleAttribute("data-later", el.dataset.q !== slug));
   draw(false);
 }
-if ($("#q")) $("#q").addEventListener("change", (e) => ask(e.target.value));
+if ($("#q")) $("#q").addEventListener("change", (e) => { ask(e.target.value); follow($(".scene:not([data-later])")); });
 
 document.addEventListener("click", (e) => {
   const save = e.target.closest("[data-save]");

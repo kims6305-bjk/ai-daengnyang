@@ -64,6 +64,11 @@ for (const [days, want] of [[8, false], [10, true]]) for (const path of ["/", "/
   p = await open(path, {}, (p) => p.addInitScript((t) => { Date.now = () => t; }, new Date(WEEK + "T00:00:00").getTime() + days * 864e5));
   ok(`측정 ${days}일 뒤 지난 자료 안내 ${want ? "보임" : "없음"} ${path}`, (await shown(p, "#old")) === want && (path !== "/" || (await shown(p, "#wk")) !== want));
 }
+p = await open("/");
+ok("신고와 답의 막대 길이가 숫자와 같은 눈금", await p.$$eval(".calls tbody td", (tds) => tds.every((td) => {
+  const bar = td.querySelector(".bar2").getBoundingClientRect(), room = td.clientWidth - parseFloat(getComputedStyle(td).paddingRight);
+  return Math.abs(bar.width - Math.max(2, (parseFloat(td.querySelector("b").textContent) / 40) * room)) < 1.5 && Math.round(bar.height) === 14;
+})));
 p = await open("/404.html");
 ok("없는 주소 화면", (await p.locator("h1").innerText()).includes("아무것도 없어요") && (await p.locator(".lost svg").boundingBox()).width > 100);
 ok("없는 주소 화면이 옆으로 넘치지 않음", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -364,7 +369,7 @@ const clash = (p) => p.evaluate((S) => [...document.querySelectorAll(S + ".thing
 for (const who of ["cat-4", "cat-4+dog-5"]) { p = await open("/#" + who); await p.waitForTimeout(500); ok(`7 잎이 이름에 닿지 않음 (${who})`, !(await clash(p)).length, JSON.stringify(await clash(p))); }
 ok("7 이름표 글씨 13px 이상", await p.$$eval(S + ".thing i", (e) => e.every((x) => parseFloat(getComputedStyle(x).fontSize) >= 13)));
 p = await open("/");
-await p.tap(".claim a");
+await p.tap('.claim a[href="#only"]');
 await p.waitForTimeout(900);
 ok("8 '1개'를 누르면 그 답으로", await inside(p, "#only"));
 
@@ -429,7 +434,7 @@ ok("4차 타이레놀 비교: 결론이 먼저, 배수는 같은 크기", await 
 // ---------- 5차 ----------
 // 질문 20개 × 고양이·개·둘 다: 모르는 것을 '기준보다 적다'고 하지 않고, 일부만 계산했으면 분모를 밝힌다
 p = await open("/");
-const QS = await p.$$eval(".qs a", (e) => e.map((x) => x.getAttribute("href")));
+const QS = await p.$$eval('.qs a[href^="q/"]', (e) => e.map((x) => x.getAttribute("href")));
 let asked = 0, blankQ = new Set(), partQ = new Set();
 const wrongSay = [];
 for (const q of QS) for (const who of ["cat-4", "dog-5", "dog-60", "cat-4+dog-5"]) {

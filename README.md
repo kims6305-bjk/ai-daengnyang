@@ -111,7 +111,7 @@ GENRANK_API_KEY=... python3 weekly_update.py
 - 표기만 다른 이름은 `hazards.json`에서 같은 항목이면 새 이름으로 세지 않습니다.
 - 지난주 자료가 없는 질문은 비교하지 않습니다.
 
-`.github/workflows/weekly.yml`은 매주 월요일 같은 일을 하고 새 주일 때만 커밋합니다. 그 커밋으로 사이트가 다시 배포됩니다. 저장소 비밀값에 `GENRANK_API_KEY`를 넣어야 돌아갑니다. 공유 그림과 화면 캡처는 자동으로 다시 찍지 않습니다.
+`.github/workflows/weekly.yml`은 매주 월, 화, 수요일에 같은 일을 하고 새 주일 때만 커밋합니다. 그 커밋으로 사이트가 다시 배포됩니다. 저장소 비밀값에 `GENRANK_API_KEY`를 넣어야 돌아갑니다. 공유 그림과 화면 캡처는 자동으로 다시 찍지 않습니다.
 
 ## 계산과 한계
 

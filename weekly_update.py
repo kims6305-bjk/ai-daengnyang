@@ -10,6 +10,7 @@ import os
 import re
 import shutil
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -20,6 +21,7 @@ API = "https://www.genrank.com/api/v2/questions/{}/results?language=ko"
 
 
 def fetch(slug):
+    time.sleep(7)  # 기본 한도가 분당 10건이다
     req = urllib.request.Request(API.format(urllib.parse.quote(slug)),
                                  headers={"Authorization": "Bearer " + os.environ["GENRANK_API_KEY"]})
     with urllib.request.urlopen(req, timeout=30) as r:

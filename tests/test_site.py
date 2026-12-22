@@ -1138,7 +1138,7 @@ def test_no_private_paths_in_the_repo():
 
 def test_workflow():
     text = (ROOT / ".github/workflows/weekly.yml").read_text()
-    assert re.search(r'cron: "\d+ \d+ \* \* 1"', text) and "python3 weekly_update.py" in text
+    assert re.search(r'cron: "\d+ \d+ \* \* 1-3"', text) and "python3 weekly_update.py" in text
     assert "secrets.GENRANK_API_KEY" in text and "git diff --cached --quiet" in text
 
 def test_untoken():

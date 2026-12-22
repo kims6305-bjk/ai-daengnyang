@@ -59,7 +59,7 @@ function toggleSave(id) {
   me.list = has ? me.list.filter((x) => x.id !== id) : [...me.list, { id, week: DATA.week }];
   me.week = me.week || DATA.week;
   keep();
-  toast(has ? "우리 집 목록에서 뺐습니다." : canStore ? "우리 집 목록에 담았습니다." : "담았지만 이 브라우저가 저장을 막고 있어, 창을 닫으면 사라집니다.");
+  toast(has ? "우리 집 목록에서 뺐습니다." : canStore ? "우리 집 목록에 담았습니다." : MSG.unsaved.say);
   saveButtons();
   renderMy();
 }
@@ -353,7 +353,7 @@ function drawPicker() {
   $("#nokg").hidden = !me.pet || !noKg() || openKg;
   const bad = chosen().filter((a) => wrong[a]);
   $("#badkg").hidden = !bad.length;
-  $("#badkg").textContent = bad.map((a) => `${PET[a]} 몸무게는 ${RANGE[a][0]}~${RANGE[a][1]}kg으로 넣어 주세요.`).join(" ") + " 고칠 때까지 계산을 멈췄어요.";
+  $("#badkg").textContent = bad.map((a) => MSG.kg.say.replace("{who}", PET[a]).replace("{low}", RANGE[a][0]).replace("{high}", RANGE[a][1])).concat(MSG.stop.say).join(" ");
 }
 
 function draw(animate) {
@@ -442,7 +442,7 @@ async function share(what) {
 
 let shared = null;
 function badLink() {
-  if ($("#s-badlink")) { $("#s-badlink").hidden = false; $("#my").scrollIntoView(); } else toast("공유 주소가 잘못됐습니다. 보낸 분께 다시 받아 주세요.");
+  if ($("#s-badlink")) { $("#s-badlink").hidden = false; $("#my").scrollIntoView(); } else toast(MSG.badlink.say);
 }
 
 /** 'cat-4', 'dog-30', 'cat-4+dog-5'를 읽는다. 잘못됐거나 범위를 벗어나면 null. */
@@ -587,7 +587,7 @@ function script() {
   const n = counted ? amount() : null, bad = !!counted && n === null && (page || $("#much").value !== "" || $("#much").validity.badInput);
   if ($("#badmuch")) {
     $("#badmuch").hidden = !bad;
-    $("#badmuch").textContent = "먹은 양은 0보다 크고 1000 이하인 수로 넣어 주세요. 고칠 때까지 계산을 멈췄어요. 병원에 말할 문장은 양을 모른다고 적어 그대로 복사할 수 있어요.";
+    $("#badmuch").textContent = MSG.much.say;
   }
   const cacao = loose ? +$("#cacao").value : 0, fit = cacao >= 1 && cacao <= 100;
   if ($("#badcacao")) $("#badcacao").hidden = !loose || fit || ($("#cacao").value === "" && !$("#cacao").validity.badInput);
@@ -651,7 +651,7 @@ function nextSunday() {
   const day = new Date(`${DATA.week}T00:00:00`);
   while (day <= new Date()) day.setDate(day.getDate() + 7);
   const ymd = `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, "0")}${String(day.getDate()).padStart(2, "0")}`;
-  if ($("[data-next]")) $("[data-next]").textContent = `${day.getMonth() + 1}월 ${day.getDate()}일`;
+  $$("[data-next]").forEach((el) => (el.textContent = `${day.getMonth() + 1}월 ${day.getDate()}일`));
   $("#ics").textContent = `다음 측정일 ${day.getMonth() + 1}월 ${day.getDate()}일(일) 캘린더에 넣기`;
   fetch($("#ics").href).then((r) => r.text()).then((t) => {
     $("#ics").href = URL.createObjectURL(new Blob([t.replace(/(VALUE=DATE:)\d{8}/, `$1${ymd}`).replace(/UID:[^@]*/, `UID:${ymd}`)], { type: "text/calendar" }));

@@ -9,7 +9,7 @@
 symbol { overflow: visible; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--wall); color: var(--ink);
+  margin: 0; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); background: var(--wall); color: var(--ink);
   font: 16px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   word-break: keep-all; overflow-wrap: anywhere;
 }
@@ -410,35 +410,6 @@ footer p + p, footer details + p { margin-top: 10px; }
 #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: #fff; border: 2px solid var(--paper); padding: 12px 18px; border-radius: 6px; font-weight: 700; font-size: 15px; width: max-content; max-width: calc(100% - 32px); z-index: 5; }
 #toast:empty { display: none; }
 
-@media (max-width: 480px) {
-  .figure { top: 61px; margin-top: -84%; } /* 폭이 줄어도 배가 선반에 닿게 */
-}
-@media (max-width: 899px) {
-  /* 홈이 7,000px을 넘지 않게 아래쪽 글과 여백을 조금 줄인다 */
-  .band { padding-top: 18px; padding-bottom: 18px; }
-  .said-t { margin-top: 9px; }
-  .duel { margin-top: 14px; }
-  .who .art { width: 38px; height: 41px; }
-  .duel :is(.much, .times) { margin-top: 5px; font-size: 19px; }
-  .week > p:not(.src, .blind) { font-size: 14.500px; line-height: 1.5; }
-  .turned .turn { font-size: 14.500px; line-height: 1.45; }
-  .js .short .group:not(.g-stay, .g-tilt) > p { display: none; }
-  /* 고른 뒤에는 고르는 칸을 줄여 결과를 올린다 */
-  .lead:has(.pet[aria-pressed=true]) .h1 { font-size: 22px; }
-  .lead:has(.pet[aria-pressed=true]) :is(.h1 br, .tail) { display: none; }
-  .lead:has(.pet[aria-pressed=true]) .pick { margin-top: 6px; }
-  .lead:has(.pet[aria-pressed=true]) .pet { min-height: 44px; }
-}
-@media (max-width: 359px) {
-  .nq { display: none !important; }
-  .lead:has(.pet[aria-pressed=true]) .h1 { font-size: 19px; }
-  .pet, .pet.two { padding-left: 6px; justify-content: center; }
-  .pairup { grid-template-columns: 1fr; }
-  .pairup .kg { flex-wrap: nowrap; gap: 5px; }
-  .pairup .kg label { width: auto; }
-  .pairup .kg input { flex: none; width: 58px; }
-  .pet .art { display: none; }
-}
 @media (min-width: 900px) {
   .room { display: grid; grid-template-columns: 370px 1fr; gap: 36px; padding: 14px 16px 40px; align-items: start; }
   .lead { padding: 0; }

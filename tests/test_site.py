@@ -410,7 +410,7 @@ def test_a6_sentence_before_choosing_knows_nothing(pages, dist):
 
 def test_a7_range_is_told_not_changed(dist):
     script = (dist / "site.js").read_text()
-    assert "고칠 때까지 계산을 멈췄어요" in script
+    assert "고칠 때까지 계산을 멈췄어요" in (dist / "messages.js").read_text() and "MSG.stop.say" in script  # 8차: 안내 문구를 messages.js로 모았다
     assert 'cat: [0.5, 15], dog: [0.5, 90]' in (dist / "judge.js").read_text()
 
 

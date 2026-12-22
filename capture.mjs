@@ -74,6 +74,22 @@ await phone.goto(base + "/404.html"); await shot("lost");
 await phone.addInitScript((t) => { Date.now = () => t; }, Date.now() + 30 * 864e5);
 await phone.goto(base + "/?old"); await phone.waitForTimeout(300); await shot("old");
 
+// 작은 폰과 큰 폰의 시작 전, 심사 중, 결과를 한 장에 나란히 둔다
+const six = [];
+for (const [width, height] of [[320, 568], [430, 932]]) {
+  const p = await (await b.newContext({ viewport: { width, height }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, locale: "ko-KR" })).newPage();
+  const add = async () => six.push([width, (await p.screenshot({ type: "png" })).toString("base64")]);
+  await ready(p, "/"); await add();
+  await p.tap("#open"); await p.waitForSelector("#now .seal"); await p.tap("#next");
+  await p.waitForFunction(() => document.querySelector("#now .nth")?.textContent.startsWith("2"));
+  await p.waitForSelector("#now .seal"); await p.waitForTimeout(250); await add();
+  await p.tap("#skip"); await p.waitForSelector("#party[data-step=done]"); await p.waitForTimeout(600); await add();
+}
+const wall = await b.newPage({ viewport: { width: 2402, height: 980 } });
+await wall.setContent(`<body style="margin:0;padding:24px;box-sizing:border-box;display:flex;align-items:flex-end;gap:16px;background:#dfe5e0">${six.map(([w, d], i) => `<img style="flex:none;width:${w}px;border-radius:18px;${i === 3 ? "margin-left:24px" : ""}" src="data:image/png;base64,${d}">`).join("")}`);
+await wall.waitForTimeout(200);
+await wall.screenshot(jpg("assets/shots/phones.jpg"));
+
 const desk = await (await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR" })).newPage();
 await ready(desk, "/");
 await desk.click("#open");
@@ -91,5 +107,5 @@ for (const p of paths) {
   await og.waitForTimeout(550);
   await og.screenshot(jpg(`assets/og/${p ? `${kind}-${id}` : "home"}.jpg`));
 }
-console.log(`og ${paths.length}장, 화면 17장`);
+console.log(`og ${paths.length}장, 화면 18장`);
 await b.close();

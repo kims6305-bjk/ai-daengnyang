@@ -1,9 +1,9 @@
 
 /* ---------- 집들이: 벽과 문(무대), 탁자, 노란 바닥(고르는 곳과 결과) ---------- */
-/* 휴대폰은 위에서 아래로 제목, 무대, 바닥. 무대 높이는 화면 높이를 따라가 낮은 폰에서도 시작 단추가 보인다.
-   --sw 무대 너비, --tb 탁자 높이, --row 손님 한 줄의 높이, --cell 손님 한 칸의 너비, --w 손님 몸의 너비, --tag 이름표 높이 */
+/* 크기와 상관없는 모양은 여기, 900px 이상의 자리는 이 파일 아래쪽, 휴대폰의 자리는 phone.css에 있다.
+   --stage 무대 높이, --sw 무대 너비, --tb 탁자 높이, --row 손님 한 줄의 높이, --cell 손님 한 칸의 너비, --w 손님 몸의 너비, --tag 이름표 높이 */
 .party {
-  --less: 0px; --stage: clamp(230px, calc(100svh - 428px - var(--less)), 440px); --sw: 100vw; --tb: 60px; --edge: 10px; --jamb: 11px; --tag: 38px;
+  --stage: 400px; --sw: 100vw; --tb: 60px; --edge: 10px; --jamb: 11px; --tag: 38px;
   --inside: calc(var(--sw) - 2 * var(--edge) - 2 * var(--jamb)); --row: calc((var(--stage) - var(--tb) - var(--jamb) - 8px) / 2); --cell: calc(var(--inside) / 4);
   --w: min(var(--cell) - 2px, (var(--row) - var(--tag)) / 1.52); --host: min(var(--cell) * 2.2, var(--row) * 1.030);
   position: relative; overflow: hidden; background: repeating-linear-gradient(90deg, #f9b7a0 0 22px, var(--peach) 22px 44px);
@@ -15,9 +15,13 @@
 .doorway { position: absolute; inset: 0 var(--edge) calc(var(--tb) - 4px); overflow: hidden; background: var(--night); border: var(--jamb) solid #0f4a2e; border-bottom: 0; }
 .snow { opacity: .45; position: absolute; inset: 0; width: 100%; height: 100%; }
 .table { position: absolute; z-index: 4; inset: auto 0 0; height: var(--tb); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; background: var(--wood); border-top: 9px solid var(--board); }
-.plate { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 0 0 10px; background: var(--floor); border: 2px solid var(--ink); border-radius: 4px; font: 400 16px/1 var(--disp); }
-.plate input { width: 104px; min-height: 44px; margin: -1px; padding: 2px 8px; border: 0; border-left: 2px solid var(--ink); border-radius: 0 3px 3px 0; font: 400 17px/1 var(--disp); }
+/* 이름은 결과 문장 바로 아래에서 적는다 */
+.p-name { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.plate { flex: none; }
+.plate input { width: 116px; min-height: 44px; padding: 2px 10px; font: 400 17px/1 var(--disp); }
 .plate input::placeholder { color: var(--soft); opacity: 1; }
+.swipe { color: #fff; font-size: 13px; font-weight: 600; letter-spacing: -.03em; }
+.p-stage { user-select: none; -webkit-user-select: none; }
 .round { margin-left: auto; color: #fff; font-size: 13px; line-height: 1.3; text-align: right; }
 .round b { display: block; font: 400 17px/1.2 var(--disp); }
 
@@ -47,7 +51,8 @@
 .guest:nth-child(1) { --col: 0; } .guest:nth-child(2) { --col: 1; } .guest:nth-child(3) { --col: 2; } .guest:nth-child(4) { --col: 3; }
 .guest:nth-child(5) { --col: 2; --line: 1; } .guest:nth-child(6) { --col: 3; --line: 1; }
 .guest .body { display: block; width: var(--w); margin: auto; aspect-ratio: 120 / 176; overflow: visible; transition: width .42s; }
-.hold { position: absolute; left: calc(50% - var(--w) * .28); top: calc(var(--w) * .620); width: calc(var(--w) * .56); aspect-ratio: 1; transition: .42s; }
+/* 화분은 가슴 아래에서 받쳐 들어 잎이 입을 가리지 않는다 */
+.hold { position: absolute; left: calc(50% - var(--w) * .23); top: calc(var(--w) * .740); width: calc(var(--w) * .46); aspect-ratio: 1; transition: left .42s, top .42s, width .42s; /* visibility까지 늦추면 건넬 때 화분이 둘로 보인다 */ }
 :is(.hold, .fly) :is(.pt, .art) { display: block; width: 100%; height: 100%; }
 .gave .hold { visibility: hidden; }
 .tagline { position: relative; margin: 1px -4px 0; color: #fff; text-align: center; }
@@ -94,14 +99,17 @@
 .go, .ghost { min-height: 56px; padding: 6px 8px; border-radius: 12px; font: 400 18px/1.200 var(--disp); }
 .go { background: var(--ink); color: var(--floor); font-size: 23px; }
 .go:active { transform: translateY(2px); }
-.ghost { background: var(--paper); text-wrap: balance; }
-#open { grid-column: 1 / -1; min-height: 62px; font-size: 28px; }
+.ghost { background: var(--paper); }
+.ghost :is(b, small) { display: block; font-weight: 400; white-space: nowrap; }
+.ghost small { font: 600 13px/1.2 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; letter-spacing: -.03em; }
+#more, #toguess { flex-direction: column; font-size: 16px; line-height: 1.150; text-align: center; }
+#open { grid-column: 1 / -1; }
 /* 진행 카드: 몇 번째, 누가, 무엇을, 판정, 까닭 */
 .p-now { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; min-height: 130px; align-content: start; padding: 12px 14px; background: var(--paper); border: 2px solid var(--ink); border-radius: 10px; }
 .nth { grid-column: 1 / -1; font-size: 15px; font-weight: 600; line-height: 1.4; }
 .nth b { margin-right: 6px; font: 400 19px/1 var(--disp); }
 .what { font: 400 27px/1.200 var(--disp); }
-.because { grid-column: 1 / -1; margin-top: 4px; font-size: 16px; line-height: 1.450; letter-spacing: -.02em; }
+.because { grid-column: 1 / -1; margin-top: 4px; text-wrap: balance; font-size: 16px; line-height: 1.450; letter-spacing: -.02em; }
 /* 도장: 색과 글자와 테두리로 가른다 */
 .seal { display: inline-block; padding: 3px 7px 2px; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); color: var(--ink); font: 400 15px/1.200 var(--disp); white-space: nowrap; transform: rotate(-5deg); }
 .s-out.seal, .s-out .seal { background: var(--red); border-color: var(--red); color: #fff; }
@@ -113,7 +121,7 @@
 .p-q { font-size: 14px; line-height: 1.4; letter-spacing: -.03em; }
 .p-line { margin-top: 4px; font: 400 23px/1.200 var(--disp); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .p-line em { display: block; font-style: normal; font-size: clamp(28px, 9.300vw, 38px); }
-.p-rest { margin-top: 3px; font-size: 15.500px; font-weight: 700; letter-spacing: -.02em; }
+.p-rest { text-wrap: balance; font-size: 15.500px; font-weight: 700; letter-spacing: -.02em; }
 .p-rest:empty { display: none; }
 .slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 4px; margin: 10px -8px 0; }
 .slots li > :is(a, span) { display: block; min-height: 44px; text-align: center; text-decoration: none; }
@@ -129,19 +137,15 @@
 .s-glare .pt .art { transform-origin: 50% 100%; transform: rotate(12deg); }
 .s-unknown .pt .art { opacity: .55; }
 .none { border: 2px dashed var(--ink) !important; border-radius: 6px; }
-.p-note { margin-top: 10px; font-size: 13.500px; line-height: 1.450; letter-spacing: -.03em; }
+.p-note { margin-top: 10px; text-wrap: pretty; font-size: 13.500px; line-height: 1.450; letter-spacing: -.03em; }
 .p-one { margin-top: 10px; font-size: 14.500px; line-height: 1.5; letter-spacing: -.02em; }
 .p-one a { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; font-weight: 700; }
 .src.at { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
 .party .src { margin-top: 6px; color: var(--ink); }
 /* 단계마다 보이는 것 */
-html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-step=ready] :is(.p-now, .p-result, .slots, .p-one, #next, #skip, #card, #more), [data-step=play] :is(.judges, .p-ask, .p-result, .slots, .p-one, #open, #card, #more), [data-step=done] :is(.judges, .p-ask, .p-now, #open, #next, #skip) { display: none; }
-[data-step=play] .plate input { pointer-events: none; }
-.party[data-step=done] { --stage: clamp(180px, calc(100svh - 602px), 420px); --tb: 32px; --tag: 0px; --cell: calc(var(--inside) * .59 / 3); --host: min(var(--inside) * .44, (var(--stage) - var(--tb)) * .84); }
+html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-step=ready] :is(.p-now, .p-result, .slots, .p-one, #next, #skip, #card, #more, #toguess), [data-step=play] :is(.judges, .p-ask, .p-result, .slots, .p-one, #open, #card, #more, #toguess), [data-step=done] :is(.judges, .p-ask, .p-now, #open, #next, #skip) { display: none; }
+.party[data-step=done] { --tag: 0px; --cell: calc(var(--inside) * .59 / 3); --host: min(var(--inside) * .44, (var(--stage) - var(--tb)) * .84); }
 .party[data-step=done][data-host=both] { --host: calc(var(--inside) * .47); }
-[data-step=done] .plate { display: none; }
-.party[data-step=done] .p-stage { margin-top: 0; }
-.party[data-step=done] .p-head { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
 [data-step=done] .round b { display: inline; font-size: 15px; }
 [data-step=done] .guest { left: calc(var(--inside) * .41 + var(--col) * var(--cell)); top: calc(var(--line, 0) * var(--row) + 4px); }
 /* 돌려보낸 손님은 뒷줄에서 작고 흐리게 멀어지고, 화분을 든 손님은 앞줄에 남는다 */
@@ -241,93 +245,21 @@ html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-st
 .said .claim { font-size: 17px; margin-top: 10px; }
 
 .fold > summary { font-weight: 700; }
-/* 다시 왔을 때 예상 결과. 아래의 시작 단추를 밀어내지 않게 무대를 그만큼 낮춘다 */
-#told:not([hidden]) ~ .party { --less: 60px; }
-.has-news .party { --less: 12px; }
-.has-news #told:not([hidden]) ~ .party { --less: 122px; }
 .gift span { font-size: 13px; color: #c8d1dc; }
 
-@media (max-width: 899px) {
-  .band { padding-top: 18px; padding-bottom: 16px; }
-  :is(#week, #pair, #questions, #said) h2 { font-size: 22px; letter-spacing: -.02em; }
-  :is(#pair, #said) h2 br { display: none; }
-  #shelf .sub { display: none; }
-  #shelf { padding-top: 18px; }
-  /* 바로 위 선반과 겹치는 말은 접는다 */
-  #lists h2, #shelf .instead, .js .thin, .has-news :is(#week, #weekly) { display: none; }
-  #lists .group { margin-top: 10px; }
-  #lists .group h3 { font-size: 18px; }
-  #lists .acts { margin-top: 10px; }
-  .found-out { padding-top: 20px; }
-  .found-out h2 { font-size: clamp(24px, 6.900vw, 44px); }
-  .nest h2 { font-size: 27px; }
-  .share { margin-top: 6px; }
-  .found-out .fold + .note { margin-top: 0; }
-  .share .long { height: 22px; }
-  .flip { margin-top: 14px; }
-  .pairs .art { width: 60px; height: 60px; }
-  .pairs + .note, .found-out .note { margin-top: 8px; }
-  .guess { margin-top: 12px; padding-top: 12px; }
-  .faces .head { width: 44px; height: 40px; }
-  #shelf .cover { display: none; }
-  #lists .unvet { float: right; margin-top: 4px; }
-  #pair .track { height: 20px; }
-  /* 다시 온 사람은 알림 띠가 더 붙으니, 이미 본 장식 그림을 뺀다 */
-  .has-news :is(.heap, .pairs .art, .my .fine) { display: none; }
-  .guess .acts { margin-top: 8px; }
-  .ate ol { margin: 6px 0 10px; font-size: 16px; }
-  .script { margin-top: 12px; }
-  .check { margin-top: 12px; }
-  .qk { margin-top: 0; }
-  .ate, .my { padding-top: 20px; padding-bottom: 18px; }
-  .my > h3 { margin-top: 14px; }
-  footer { padding-top: 12px; padding-bottom: 20px; }
-}
-/* 다시 온 사람에게는 알림 띠만큼 자리가 줄어, 질문 고르기를 시작 단추 아래로 내린다 */
-@media (max-width: 899px) {
-  :is(.has-news .party, #told:not([hidden]) ~ .party)[data-step=ready] .p-floor { display: flex; flex-direction: column; }
-  :is(.has-news .party, #told:not([hidden]) ~ .party)[data-step=ready] .p-ask { order: 2; }
-  :is(.has-news .party, #told:not([hidden]) ~ .party)[data-step=ready] .src { order: 3; }
-  /* 심사 중에는 제목을 접어 심사 카드와 두 단추가 화면 안에 남게 한다 */
-  :is(.has-news .party, #told:not([hidden]) ~ .party)[data-step=play] .p-head { display: none; }
-}
-/* 낮거나 좁은 화면: 시작 단추를 먼저, 결과에서는 판정과 주의를 보내기 단추보다 먼저 */
-@media (max-width: 359px), (max-width: 899px) and (max-height: 760px) {
-  .party { --stage: clamp(210px, calc(100svh - 296px - var(--less)), 400px); --tb: 56px; }
-  .party[data-step=done] { --stage: clamp(150px, calc(100svh - 420px), 270px); }
-  .p-floor { display: flex; flex-direction: column; }
-  .js .party :is(.p-ask, .slots) { order: 2; }
-  .js .party :is(.p-one, .src) { order: 3; }
-  .js .party:not([data-step=done]) .p-note { order: 2; }
-  .party[data-step=play] { --stage: clamp(200px, calc(100svh - 284px), 400px); }
-  .party[data-step=play] .p-head { display: none; }
-  .party[data-step=play] .p-stage { margin-top: 0; }
-}
-@media (max-width: 359px) {
-  .party { --stage: clamp(200px, calc(100svh - 272px - var(--less)), 400px); --edge: 6px; --jamb: 8px; --tag: 34px; }
-  .p-head { padding: 6px 12px 0; }
-  .p-head h1 { font-size: 24px; }
-  .p-sub { font-size: 13.500px; letter-spacing: -.06em; }
-  .p-floor { padding: 8px 12px 12px; }
-  .tagline b { font-size: 14px; }
-  .p-ask label { display: none; }
-  .plate input { width: 92px; }
-  .round b { font-size: 15px; }
-  .bubble { font-size: 17px; padding: 5px 10px; }
-  .p-now { min-height: 142px; padding: 9px 12px; }
-  .faces small { letter-spacing: -.08em; }
-}
 @media (min-width: 900px) {
   /* 넓은 화면: 왼쪽에 제목과 바닥(고르기, 결과), 오른쪽에 무대를 통째로 */
   .party, .party[data-step=done] { --stage: 600px; --sw: min(700px, 100vw - 440px); --tb: 74px; --edge: 24px; }
   .party { --tag: 46px; display: grid; grid-template-columns: 1fr 440px minmax(0, 700px) 1fr; grid-template-rows: auto 1fr; }
-  .p-head, .party[data-step=done] .p-head { position: static; width: auto; height: auto; clip-path: none; grid-column: 2; padding: 26px 16px 0; }
+  .p-head { grid-column: 2; padding: 26px 16px 0; }
   .party[data-step=done] .p-stage { margin-top: 18px; }
   .p-head h1 { font-size: 40px; }
   .p-sub { font-size: 17px; }
   .p-stage { grid-column: 3; grid-row: 1 / 3; margin: 18px 0; }
   .p-floor { grid-column: 2; align-self: end; margin: 18px 16px 24px; padding: 16px; border-radius: 16px; }
   .table { padding: 0 24px; }
+  #open { min-height: 62px; font-size: 28px; }
+  #toguess { grid-column: 1 / -1; min-height: 48px; }
   .round, [data-step=done] .round { font-size: 15px; }
   .round b, [data-step=done] .round b { font-size: 21px; }
   .tagline small { font-size: 15px; }

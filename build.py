@@ -17,6 +17,8 @@ from spell import SPELL, key_of, lookup
 
 ROOT = Path(__file__).resolve().parent
 SHARED = ROOT / "shared"  # hazards.json, genrank/(이번 주), genrank_prev/(지난주), genrank_prev2/(2주 전). 지난 자료는 없어도 된다
+# 문제가 생겼을 때 화면에 뜨는 글. 브라우저도 같은 파일을 읽는다
+MSG = {k: v["say"] for k, v in json.loads(re.search(r"const MSG = (\{.*\});", (ROOT / "static/messages.js").read_text(), re.S)[1]).items()}
 BASE_URL = "https://ai-daengnyang.vercel.app"
 HOSPITAL = "https://map.naver.com/p/search/" + quote("24시 동물병원")
 PET_WORDS = re.compile("고양이|강아지|반려동물|반려견|반려묘")
@@ -510,7 +512,7 @@ def eaten(site, q=None, item=None):
         choco = " data-choco" if q and q["kind"] == "chocolate" else ""
         fields = f'''<label>무엇을 <input id="what" list="names" placeholder="포장에 적힌 이름" autocomplete="off"{choco}></label><datalist id="names"></datalist>
 <label id="f-cacao" hidden>카카오 <span><input id="cacao" type="number" inputmode="numeric" min="1" max="100" placeholder="포장 확인"> %</span></label>
-<p class="bad" id="badcacao" role="alert" hidden>카카오 %는 1~100으로 넣어 주세요. 고칠 때까지 계산하지 않아요. 문장은 카카오 함량을 모른다고 적어 그대로 복사할 수 있어요.</p>
+<p class="bad" id="badcacao" role="alert" hidden>{MSG["cacao"]}</p>
 <label id="f-much" hidden>먹은 양 <span><input id="much" type="number" inputmode="decimal" min="0" step="any" placeholder="모르면 비움" autocomplete="off"> <b id="unit">정</b></span></label>
 <div id="f-bar" hidden>{BAR}</div>{BADMUCH}
 <label id="f-text">얼마나 <input id="muchtext" placeholder="잎 한 장, 두 조각"></label>'''
@@ -609,8 +611,8 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
     shapes = {*re.findall(r"#a-(\w+)", body), *art.VIEW, "soil", "dust"} if path else art.SYMBOLS
     return f'''<!doctype html>
 <html lang="ko" data-up="{up}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<script>document.documentElement.classList.add("js")</script>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>document.documentElement.classList.add("js");addEventListener("error",(e)=>{{if(e.target.tagName==="SCRIPT"){{document.documentElement.classList.remove("js");document.getElementById("broken").hidden=false}}}},true)</script>
 <title>{h(title)}</title>
 <meta name="description" content="{h(desc)}">
 <link rel="canonical" href="{base}/{path}">
@@ -618,11 +620,12 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
 <meta property="og:title" content="{h(title)}"><meta property="og:description" content="{h(desc)}"><meta property="og:url" content="{base}/{path}">
 <meta property="og:image" content="{base}/og/{og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#f7b39c">
-<link rel="preload" href="{up}jua.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="{up}icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{up}style.css">{"" if path else '<link rel="stylesheet" href="party.css">'}</head>
+<link rel="preload" href="{up}jua.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="{up}icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{up}style.css">{"" if path else '<link rel="stylesheet" href="party.css">'}<link rel="stylesheet" href="{up}phone.css"></head>
 <body>{art.sprite(shapes)}
 <a class="skip" href="#main">본문으로</a>
 <header><a class="logo" href="{up or "./"}">댕냥이</a><nav><a class="nq" href="{up}#questions">질문 {len(site["questions"])}개</a><a href="{up}#my">우리 집 목록</a><a class="now" href="#ate">벌써 먹었어요</a></nav></header>
-<p class="old" id="old" role="status" hidden>{day_ko(next_week(site))} 측정을 아직 받지 못했어요. 지금 보이는 것은 {day_ko(site["week"])}에 잰 지난 자료예요. {ext(GR, "GenRank.com에서 최신 답 보기")}</p>
+<p class="old" id="broken" role="alert" hidden>{MSG["broken"]}<br><button type="button" class="btn" onclick="location.reload()">다시 시도</button></p>
+<p class="old" id="old" role="status" hidden>{MSG["old"].replace("{next}", day_ko(next_week(site))).replace("{week}", day_ko(site["week"]))} {ext(GR, "GenRank.com에서 최신 답 보기")}</p>
 <main id="main">
 {body}
 </main>
@@ -631,7 +634,7 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
 <p>수의사 검수 전입니다. 목록에 없다고 괜찮다는 뜻이 아닙니다. 고른 동물과 우리 집 목록은 이 기기에만 저장됩니다.</p></footer>
 <p id="toast" role="status"></p>
 <script type="application/json" id="data">{data}</script>
-<script src="{up}judge.js"></script><script src="{up}site.js"></script>{"" if path else '<script src="party.js"></script>'}
+<script src="{up}messages.js"></script><script src="{up}judge.js"></script><script src="{up}site.js"></script>{"" if path else '<script src="party.js"></script>'}
 </body></html>'''
 
 
@@ -689,7 +692,12 @@ def fresh_list(site, rows, up, turns=None):
 
 
 def next_week(site):
-    return str(dt.date.fromisoformat(site["week"]) + dt.timedelta(days=7))
+    """다음 측정일. 캘린더 파일, 결과의 '다음 회 찍어 두기', 예상 칸이 모두 이 날짜를 쓴다."""
+    return week_after(site["week"])
+
+
+def week_after(week):
+    return str(dt.date.fromisoformat(week) + dt.timedelta(days=7))
 
 
 def week_home(site):
@@ -854,7 +862,7 @@ def home(site, base):
     ics_link = f'<p class="acts"><a class="btn" id="ics" href="next.ics" download="daengnyang.ics">다음 측정일 {next_day.month}월 {next_day.day}일(일) 캘린더에 넣기</a></p>'
     body = f'''<section id="news" class="news" hidden><h2 class="vh">마지막으로 보신 뒤 새로 나온 이름</h2><div></div><button type="button" id="seen">확인했어요</button></section>
 <section id="told" class="told" role="status" hidden><p></p><button type="button" id="ok">확인했어요</button></section>
-{party.hero(site)}
+{party.hero(site, next_week(site))}
 {party.found(site, span_ko(list(site["weeks"])))}
 <div class="room" id="shelf"><div class="lead">
 <h2 class="h1">그럼 무엇을 들일까요?</h2>
@@ -866,15 +874,15 @@ def home(site, base):
 <section class="my" id="my"><h2>우리 집에 있는 것도 찾아보세요</h2>
 <div class="find"><label for="s">식물, 약, 초콜릿 이름 <small>AI 답에 나온 이름만 찾아요</small></label><input id="s" type="search" placeholder="스킨답서스, tylenol, 85%" autocomplete="off">
 <p class="fine">답에 나온 이름 {len(site["items"])}개 중 {len(every)}개를 독성·성분 자료와 대조했습니다.</p>
-<div id="load" class="state" role="status"><p data-s="loading" hidden>이름 자료를 읽고 있습니다.</p>
-<p data-s="slow" hidden>4초가 넘었습니다. 연결이 느린 것 같아요. 계속 읽고 있으니 조금만 기다려 주세요.</p>
-<p data-s="fail" hidden>이름 자료를 읽지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요. <button type="button" id="retry">다시 시도</button></p>
-<p data-s="empty" hidden><b>여기 없다고 괜찮은 게 아니에요.</b> AI 답에 나온 이름 중에 없을 뿐이에요. {lists} 띄어쓰기를 빼거나 일부만 넣으면 찾을 때도 있어요.</p>
-<p data-s="part" hidden>이 낱말이 든 이름만 찾았고, 아직 판정하지 못한 것들이에요. 찾으신 것 자체는 AI 답에 없을 수 있어요. <b>여기 없다고 괜찮은 게 아니에요.</b> {lists}</p></div>
+<div id="load" class="state" role="status"><p data-s="loading" hidden>{MSG["loading"]}</p>
+<p data-s="slow" hidden>{MSG["slow"]}</p>
+<p data-s="fail" hidden>{MSG["fail"]} <button type="button" id="retry">다시 시도</button></p>
+<p data-s="empty" hidden>{MSG["empty"].replace("{lists}", lists)}</p>
+<p data-s="part" hidden>{MSG["part"].replace("{lists}", lists)}</p></div>
 <ol id="found" class="found"></ol></div>
 <h3>우리 집 목록</h3>
-<div class="state" role="status"><p id="s-badlink" hidden>공유 주소가 잘못됐거나 중간에 잘렸습니다. 보낸 분께 주소를 다시 받아 주세요. 이 기기에 있던 목록은 그대로입니다.</p>
-<p id="s-blocked" hidden>이 브라우저가 저장을 막고 있습니다. 창을 닫으면 목록이 사라지니, 아래 버튼으로 목록 주소를 보내 두세요.</p>
+<div class="state" role="status"><p id="s-badlink" hidden>{MSG["badlist"]}</p>
+<p id="s-blocked" hidden>{MSG["blocked"]}</p>
 <p id="s-shared" hidden><span></span> <button type="button" id="take">내 목록에 담기</button> <button type="button" id="drop">담지 않기</button></p></div>
 <p id="mynone">아직 비어 있어요. 찾은 이름 옆의 ‘우리 집에 있어요’를 누르면 담기고, 새 측정에서 걸리는 이름이 나오면 맨 위에 알려 드려요.</p>
 <ul class="shelf" id="mylist"></ul>
@@ -1045,14 +1053,14 @@ def item_page(site, base, item):
 def lost_page(site, base):
     """없는 주소. 어느 깊이에서 열려도 링크가 맞도록 base를 쓰고, 고를 것이 없어 site.js는 싣지 않는다."""
     return f'''<!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <base href="{urlsplit(base).path}/"><title>없는 주소예요 | 댕냥이</title><meta name="robots" content="noindex">
-<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"></head>
+<link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phone.css"></head>
 <body>{art.sprite({"cat", "soil"})}
 <header><a class="logo" href="./">댕냥이</a><nav><a class="nq" href="./#questions">질문 {len(site["questions"])}개</a><a href="./#my">우리 집 목록</a><a class="now" href="./#ate">벌써 먹었어요</a></nav></header>
 <main class="lost"><svg viewBox="{art.VIEW["cat"]}" aria-hidden="true"><use href="#a-cat"/></svg>
 <h1>여기엔 아무것도 없어요</h1>
-<p>주소가 잘렸거나, 새 측정에서 빠진 이름이라 쪽이 없어졌어요. <b>쪽이 없다고 괜찮은 이름이라는 뜻은 아니에요.</b></p>
+<p>{MSG["lost"]}</p>
 <p class="acts"><a class="btn" href="./#my">이름으로 다시 찾기</a> <a class="btn" href="./">처음으로</a></p>
 <p>벌써 먹었다면 찾지 말고 <a href="./#ate">병원에 먼저 전화하세요</a>.</p></main>
 <footer><p><b>출처: {ext(GR, "GenRank.com")}</b> 측정 주 {site["week"]}</p></footer>
@@ -1060,7 +1068,7 @@ def lost_page(site, base):
 
 
 def ics(week):
-    day = dt.date.fromisoformat(week) + dt.timedelta(days=7)
+    day = dt.date.fromisoformat(week_after(week))
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//daengnyang//KO", "BEGIN:VEVENT", f"UID:{day}@daengnyang",
              f"DTSTAMP:{week.replace('-', '')}T000000Z", f"DTSTART;VALUE=DATE:{day:%Y%m%d}", "SUMMARY:댕냥이: 새로 나온 이름 확인하기",
              "DESCRIPTION:GenRank.com 다음 측정일입니다. 우리 집 목록을 다시 열어 보세요.", "END:VEVENT", "END:VCALENDAR", ""]

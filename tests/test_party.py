@@ -96,7 +96,7 @@ def test_result_line_counts_apart():
     assert line("out", "out", "glare", "in", "unknown", "empty") == (("나비가", "화분 5개 중", "2개를 돌려보냈어요"), "노려봄 1개, 받아 줌 1개, 모름 1개, 빈손 1명.")
     assert line("in", "glare") == (("나비가", "화분 2개 중", "1개만 받았어요"), "노려봄 1개.")
     assert line("glare", "unknown") == (("나비가", "화분 2개를", "하나도 받지 않았어요"), "노려봄 1개, 모름 1개.")
-    assert line("out") == (("나비가", "화분 1개 중", "1개를 돌려보냈어요"), " 받아 준 화분이 없어요.")
+    assert line("out") == (("나비가", "화분 1개 중", "1개를 돌려보냈어요"), " 받아\u00a0준 화분이 없어요.")
 
 
 def test_notes_only_when_they_apply():
@@ -292,3 +292,69 @@ def test_name_never_leaves_the_device(dist):
     assert "name" not in url and "#party=" in url
     assert "fetch(" not in script and "sendBeacon" not in script
     assert not re.search(r"innerHTML[^;\n]*(me\.name|hostName)", script)
+
+
+# ---------- README와 문서 ----------
+
+def test_readme_is_short_and_true(dist, pages):
+    """8차: README의 GenRank.com 주소와 안내 문구가 실제 화면에 있는 그대로다. 날짜는 주마다 바뀌므로 자리만 견준다."""
+    text = (ROOT / "README.md").read_text()
+    assert len(text) <= 7000, len(text)
+    links = set(re.findall(r"https://www\.genrank\.com/ko-kr/[qec]/[^\s|)]+", text))
+    assert len(links) >= 6 and {x.split("/")[4] for x in links} == {"q", "e", "c"}
+    assert not [x for x in links if f'href="{x}"' not in pages[""]]
+    part = text[text.index("## 빈 결과, 느린 응답, 오류"):text.index("## 휴대폰")]
+    quotes = re.findall(r'"([^"]+)"', re.sub(r"<img[^>]*>", "", part))
+
+    def plain(s):
+        return re.sub(r"\d+월 \d+일", "N월 N일", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s)))
+
+    shown = plain(pages[""] + (dist / "404.html").read_text() + (dist / "messages.js").read_text())
+    assert len(quotes) >= 6 and not [x for x in quotes if plain(x) not in shown]
+
+
+def test_local_links_in_docs_open():
+    n = 0
+    for f in [ROOT / "README.md", *(ROOT / "docs").glob("*.md")]:
+        text = f.read_text()
+        for x in re.findall(r'\]\(([^)\s]+)\)|src="([^"]+)"', text):
+            path, _, mark = (x[0] or x[1]).partition("#")
+            if path.startswith("http"):
+                continue
+            goal = (f.parent / path).resolve() if path else f
+            assert goal.is_file(), (f.name, path)
+            if mark:
+                heads = [re.sub(r"[^\w가-힣 -]", "", h).strip().replace(" ", "-").lower() for h in re.findall(r"^#+ (.+)$", goal.read_text(), re.M)]
+                assert mark in heads, (f.name, mark)
+            n += 1
+    assert n > 25
+
+
+# ---------- 휴대폰 규칙과 안내 문구 ----------
+
+def test_phone_rules_live_in_one_file(dist, pages):
+    """8차: 폰에서만 달라지는 규칙은 phone.css에만 있고, 모든 쪽이 맨 나중에 불러온다."""
+    for name in ("style.css", "party.css"):
+        assert "max-width:" not in "".join(re.findall(r"@media[^{]*", (dist / name).read_text())), name
+    css = (dist / "phone.css").read_text()
+    assert len(re.findall(r"@media", css)) >= 6 and "env(safe-area-inset-bottom" in css and "touch-action: pan-y" in css
+    assert not re.search(r"@media[^{]*min-width", css)
+    n = 0
+    for html in [*pages.values(), (dist / "404.html").read_text()]:
+        sheets = re.findall(r'rel="stylesheet" href="([^"]+)"', html)
+        assert sheets[-1].endswith("phone.css") and "viewport-fit=cover" in html
+        n += 1
+    assert n == 129
+
+
+def test_messages_come_from_one_place(pages):
+    said = [v for k, v in build.MSG.items() if k in ("loading", "slow", "fail", "badlist", "blocked", "cacao")]
+    assert len(said) == 6 and all(x in pages[""] for x in said)
+    code = "".join((ROOT / f).read_text() for f in ("build.py", "static/site.js", "static/party.js"))
+    assert not [x for x in build.MSG.values() if x in code]  # 같은 문구를 두 번 적지 않는다
+
+
+def test_next_day_is_the_same_everywhere(site, dist, pages):
+    day = build.day_ko(build.next_week(site))
+    assert set(re.findall(r"data-next>([^<]+)<", pages[""])) == {day}
+    assert f"DTSTART;VALUE=DATE:{build.next_week(site).replace('-', '')}" in (dist / "next.ics").read_text()

@@ -103,7 +103,7 @@ def result_line(name, vs):
     else:
         big, first = (who, f"화분 {pots}개를", "하나도 받지 않았어요"), None
     rest = [f"{SAYS[p]} {n[p]}{'명' if p == EMPTY else '개'}" for p in (GLARE, IN, UNKNOWN, EMPTY) if n[p] and p != first]
-    return big, ", ".join(rest) + ("." if rest else "") + (" 받아 준 화분이 없어요." if n[OUT] and not n[IN] else "")
+    return big, ", ".join(rest) + ("." if rest else "") + (" 받아\u00a0준 화분이 없어요." if n[OUT] and not n[IN] else "")
 
 
 def note_line(places):
@@ -198,7 +198,7 @@ def person(v):
     return f'<li class="guest">{art.use(figure(v), "body")}<span class="hold">{pot(v)}</span><p class="tagline"><small>{h(v["short"])}</small> <b>{soft(v["name"]) if v["name"] else "빈손"}</b></p></li>'
 
 
-def hero(site):
+def hero(site, next_week):
     week = list(site["parties"])[-1]
     vs, count = visits(site, week, DEFAULT_Q), len(site["parties"])
     (a, b, c), rest = result_line("고양이", vs)
@@ -212,15 +212,15 @@ def hero(site):
 <div class="p-stage" id="stage" data-mood="calm"><div class="doorway">{SNOW}</div>
 <ol class="guests" id="guests" aria-label="문 밖의 손님과 들고 온 화분">{"".join(map(person, vs))}</ol>
 <p class="bubble" id="bubble" aria-hidden="true"></p><p class="bang" id="bang" aria-hidden="true"></p>
-<div class="hosts">{guests.host("cat")}{guests.host("dog")}</div><div class="table"><label class="plate" for="petname">심사위원 <input id="petname" maxlength="12" placeholder="이름 적기" autocomplete="off" enterkeyhint="done"></label><p class="round" id="round"><b>{count}회 집들이</b> {day(week)} 답</p></div></div>
+<div class="hosts">{guests.host("cat")}{guests.host("dog")}</div><div class="table"><p class="swipe" id="swipe" hidden>왼쪽으로 밀면 다음 손님</p><p class="round" id="round"><b>{count}회 집들이</b> {day(week)} 답</p></div></div>
 <div class="p-floor">
 <div class="judges" role="group" aria-label="심사할 동물">{"".join(f'<button type="button" data-host="{k}" aria-pressed="{str(k == "cat").lower()}">{t}</button>' for k, t in (("cat", "고양이"), ("dog", "개"), ("both", "둘 다")))}</div>
 <div class="p-ask"><label for="pq">AI에게 물은 말</label><select id="pq">{groups}</select></div>
 <div class="p-now" id="now" aria-live="polite"></div>
-<div class="p-result" id="result"><p class="p-q">AI에게 물은 말 <b id="asked">{h(texts[DEFAULT_Q])}</b></p><p class="p-line" id="line"><span>{a}</span> {b} <em>{c}</em></p><p class="p-rest" id="rest">{rest}</p></div>
+<div class="p-result" id="result"><p class="p-q">AI에게 물은 말 <b id="asked">{h(texts[DEFAULT_Q])}</b></p><p class="p-line" id="line"><span>{a}</span> {b} <em>{c}</em></p><div class="p-name"><p class="p-rest" id="rest">{rest}</p><label class="plate" for="petname"><span class="vh">심사위원 이름</span><input id="petname" maxlength="12" placeholder="아이 이름 적기" autocomplete="off" enterkeyhint="done"></label></div></div>
 <ol class="slots" id="slots">{"".join(map(slot, vs))}</ol>
 <p class="p-note" id="note">{note_line({v["place"] for v in vs})}</p>
-<div class="p-acts"><button type="button" class="go" id="open">문 열어 주기</button><button type="button" class="go" id="next">다음 손님</button><button type="button" class="ghost" id="skip">결과 바로 보기</button><button type="button" class="go" id="card">결과 보내기</button><button type="button" class="ghost" id="more">다음 질문 심사</button></div>
+<div class="p-acts"><button type="button" class="go" id="open">문 열어 주기</button><button type="button" class="go" id="next">다음 손님</button><button type="button" class="ghost" id="skip">결과 바로 보기</button><button type="button" class="go" id="card">결과 보내기</button><button type="button" class="ghost" id="more">다음 질문 심사</button><a class="btn ghost" id="toguess" href="#guess"><small><span data-next>{day(next_week)}</span>쯤 측정</small> <b>다음 회 찍어 두기</b></a></div>
 <p class="p-one" id="one">손님은 답에서 <b>맨 먼저 말한 식물 하나만</b> 들고 왔어요. 이 화분이 괜찮아 보여도 같은 답에 독성 식물이 더 있을 수 있어요. <a href="#shelf" id="toshelf">이번 답에 나온 식물 모두 보기</a></p>
 <p class="src at" id="psrc"><span>출처: <a href="{q_url(DEFAULT_Q)}" rel="noopener">GenRank.com 질문 보기</a></span> <span class="nb">측정 주 <b>{week}</b></span></p></div>
 <dialog id="sheet" aria-label="결과 카드"><img alt="" width="1080" height="1350"><p class="p-acts"><button type="button" class="go" id="send">보내기</button><a class="btn ghost" id="save" download="daengnyang.png">그림 저장</a><button type="button" class="ghost" id="shut">닫기</button></p></dialog>
@@ -287,7 +287,7 @@ def nest(site, next_week, ics):
     faces = "".join(f'<li><button type="button" data-guess="{h(k)}" aria-pressed="false">{art.use(figure(v), "head")}<b>{h(v["short"])}</b><small>{len(last[k])}번 중 {sum(x["place"] == OUT for x in last[k])}번</small></button></li>' for k, v in latest.items())
     text = next((q["text"] for q in plants if q["slug"] == GUESS_Q), "")
     outs, brought = sum(v["place"] == OUT for *_, v in every), sum(v["place"] != EMPTY for *_, v in every)
-    guess = f'''<div class="guess" id="guess"><h3>{count + 1}회엔 누구 화분을 돌려보낼까요?</h3><p>‘{h(text)}’에 독성 식물부터 말할 손님을 찍어 두세요. <b class="nb">{day(next_week)}</b> 측정이 나오면 맞았는지 알려 드려요.</p>
+    guess = f'''<div class="guess" id="guess"><h3>{count + 1}회엔 누구 화분을 돌려보낼까요?</h3><p>‘{h(text)}’에 독성 식물부터 말할 손님을 찍어 두세요. <b class="nb" data-next>{day(next_week)}</b> 측정이 나오면 맞았는지 알려 드려요.</p>
 <ul class="faces">{faces}</ul><p class="fine"><b>이 질문에서만</b> 돌려보낸 횟수예요. 식물 질문 {len(plants)}개를 합치면 화분 {brought}개 중 {outs}개를 돌려보냈어요.</p>
 <p id="guessed" role="status" hidden></p>{ics}{src_line(ext(q_url(GUESS_Q), "GenRank.com 질문 보기"), week_list(weeks[-4:]))}</div>''' if latest else ics
     return f'''<section class="nest" id="nest"><div class="in"><h2><span data-petname>우리 집</span>에 남은 선물</h2><p class="lead-in">{line}</p>

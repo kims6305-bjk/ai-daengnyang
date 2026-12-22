@@ -25,7 +25,7 @@ function resultLine(name, vs) {
   const n = (p) => vs.filter((v) => v.place === p).length, pots = vs.length - n("empty"), first = n("out") ? "out" : n("in") ? "in" : "";
   const rest = ["glare", "in", "unknown", "empty"].filter((p) => n(p) && p !== first).map((p) => `${SAYS[p]} ${n(p)}${p === "empty" ? "명" : "개"}`).join(", ");
   const tail = { out: `${n("out")}개를 돌려보냈어요`, in: `${n("in")}개만 받았어요`, "": "하나도 받지 않았어요" }[first];
-  return { who: josa(name, "이/가"), mid: first ? `화분 ${pots}개 중` : `화분 ${pots}개를`, tail, rest: `${rest ? `${rest}.` : ""}${n("out") && !n("in") ? " 받아 준 화분이 없어요." : ""}` };
+  return { who: josa(name, "이/가"), mid: first ? `화분 ${pots}개 중` : `화분 ${pots}개를`, tail, rest: `${rest ? `${rest}.` : ""}${n("out") && !n("in") ? " 받아\u00a0준 화분이 없어요." : ""}` };
 }
 
 /** 판정 바로 아래의 주의. party.py의 note_line()과 같다. 시작하기 전에는 바탕 문장만 둔다. */
@@ -50,7 +50,7 @@ function render() {
   $("#psrc a").href = `https://www.genrank.com/ko-kr/q/${slug}`;
   $("#psrc b").textContent = week;
   const next = $("#pq").options[($("#pq").selectedIndex + 1) % $("#pq").options.length].value.split("/");
-  $("#more").textContent = `다음: ${next[0] === week ? "" : `${P.rounds.findIndex((r) => r.week === next[0]) + 1}회 `}${P.qs[next[1]][1]}`;
+  $("#more").innerHTML = `<small>다음:</small> <b>${next[0] === week ? "" : `${P.rounds.findIndex((r) => r.week === next[0]) + 1}회 `}${esc(P.qs[next[1]][1])}</b>`;
   naming();
 }
 
@@ -62,15 +62,36 @@ function naming() {
   $$("[data-petname]").forEach((el) => (el.textContent = me.name ? `${me.name}네 집` : "우리 집"));
   party.dataset.host = host;
   $$(".judges button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.host === host));
+  fit();
+}
+
+// ---------- 폰에서 단추 자리 ----------
+const narrow = matchMedia("(max-width: 899px)");
+let above = 0; // 화분 심사 위에 있는 것(메뉴와 알림 띠)의 높이
+
+/** 무대를 뺀 나머지 높이를 재서 phone.css의 --rest에 넣는다. 무대가 남는 높이를 쓰므로, 세 단계의 큰 단추가 화면 아래에서 같은 거리에 온다. */
+function fit() {
+  if (!narrow.matches) return party.style.removeProperty("--rest");
+  const last = $({ ready: ".p-ask", play: "#skip", done: "#more" }[party.dataset.step]).getBoundingClientRect().bottom;
+  party.style.setProperty("--rest", `${above + last - party.getBoundingClientRect().top - stage.getBoundingClientRect().height}px`);
+}
+/** 알림 띠가 생기거나 사라지면 다시 잰다. 심사 중에는 단추를 움직이지 않는다. */
+function refit() {
+  if (party.dataset.step === "ready") above = Math.min(party.offsetTop, 260);
+  fit();
 }
 
 function step(name) {
+  const keyed = document.activeElement && document.activeElement.closest(".p-floor .p-acts");
   party.dataset.step = name;
   stage.dataset.mood = "calm";
   $("#bubble").textContent = $("#bang").textContent = $("#now").textContent = "";
   $("#note").innerHTML = noteLine(name === "done" ? vs.map((v) => v.place) : []);
   $$(".fly").forEach((f) => f.remove());
   stage.classList.remove("hit", "nope");
+  $("#swipe").hidden = name !== "play" || me.swiped || !matchMedia("(pointer: coarse)").matches;
+  refit();
+  if (keyed) $({ ready: "#open", play: "#next", done: "#card" }[name]).focus({ preventScroll: true }); // 사라진 단추에 있던 초점을 같은 자리의 단추로 옮긴다
 }
 
 function ready() { turn++; if (wake) wake(); render(); step("ready"); }
@@ -96,7 +117,7 @@ function lift(v, from) {
 
 /** 노란 칸의 심사 카드: 몇 번째, 누가, 무엇을. 판정이 나오면 도장과 까닭이 붙는다. */
 function tell(v, i, place) {
-  $("#now").innerHTML = `<p class="nth"><b>${i + 1} / ${vs.length}</b> ${esc(v.model)}</p><p class="what">${esc(v.name || "빈손")}</p>${place ? `<em class="seal s-${place}">${SAYS[place]}</em><p class="because">${place === "glare" ? "" : `<b>${v.small}.</b> `}${DID[place]}</p>` : '<p class="because">심사하고 있어요…</p>'}`;
+  $("#now").innerHTML = `<p class="nth"><b>${i + 1} / ${vs.length}</b> ${esc(v.model)}</p><p class="what${v.name && v.name.length > 10 ? " long" : ""}">${esc(v.name || "빈손")}</p>${place ? `<em class="seal s-${place}">${SAYS[place]}</em><p class="because">${place === "glare" ? "" : `<b>${v.small}.</b> `}${DID[place]}</p>` : '<p class="because">심사하고 있어요…</p>'}`;
 }
 
 async function meet(i) {
@@ -152,7 +173,7 @@ async function play() {
   skipping = calm;
   render();
   step("play");
-  if (matchMedia("(max-width: 899px)").matches) toStage();
+  if (narrow.matches) toStage();
   for (let i = 0; i < vs.length && !skipping; i++) {
     $("#next").textContent = i < vs.length - 1 ? "다음 손님" : "결과 보기";
     await meet(i);
@@ -161,10 +182,20 @@ async function play() {
   done();
 }
 
-/** 알림 띠에 밀렸거나 많이 내려가 있으면 무대가 맨 위에 오게 한다. */
-function toStage() { const top = party.getBoundingClientRect().top; if (top < -80 || top > 120) party.scrollIntoView(); }
+/** 알림 띠에 밀렸거나 많이 내려가 있으면 무대가 맨 위에 오게 한다. 다른 구역을 보고 있으면 끌고 오지 않는다. */
+function toStage() {
+  const { top, bottom } = party.getBoundingClientRect();
+  if (bottom < 120 || (top > -80 && top < (above === 46 ? 50 : 120))) return; // 이미 맨 위로 올린 뒤라면 띠가 조금만 보여도 다시 맞춘다
+  above = 46; // section의 scroll-margin-top
+  fit();
+  party.scrollIntoView();
+}
 
+let doneAt = 0; // 저절로 끝난 때. 같은 자리의 '다음 손님'을 누르던 손이 '결과 보내기'를 누르지 않게 한다
 function done() {
+  doneAt = skipping ? 0 : performance.now();
+  me.swiped = true;
+  keep();
   step("done");
   // 돌려보낸 손님은 빈손으로 흐려지고, 노려본 손님과 모르는 손님은 화분을 든 채 문 앞에 남는다
   const back = vs.map((v, i) => i).sort((a, b) => (vs[a].place !== "out") - (vs[b].place !== "out"));
@@ -178,7 +209,22 @@ function done() {
 
 $("#open").addEventListener("click", play);
 // 판정 전에 누르면 판정부터 보여 주고, 판정 뒤에 누르면 다음 손님으로 간다
-$("#next").addEventListener("click", () => { if (judged) hop = true; else quick = true; if (wake) wake(); });
+function next() { if (judged) hop = true; else quick = true; if (wake) wake(); }
+$("#next").addEventListener("click", next);
+
+// 무대를 왼쪽으로 밀어도 '다음 손님'과 같다. 세로 움직임이 더 크면 스크롤로 보고 무시한다
+let grip = null;
+stage.addEventListener("pointerdown", (e) => { grip = e.isPrimary && party.dataset.step === "play" ? [e.clientX, e.clientY] : null; });
+stage.addEventListener("pointercancel", () => (grip = null));
+stage.addEventListener("pointerup", (e) => {
+  if (!grip) return;
+  const x = e.clientX - grip[0], y = e.clientY - grip[1];
+  grip = null;
+  if (x > -40 || Math.abs(y) > -x || party.dataset.step !== "play") return;
+  $("#swipe").hidden = true;
+  next();
+});
+document.addEventListener("touchstart", () => {}, { passive: true }); // iOS에서 누른 모습(:active)이 바로 나오게
 $("#skip").addEventListener("click", () => { skipping = true; if (wake) wake(); });
 $("#more").addEventListener("click", () => { const q = $("#pq"); q.selectedIndex = (q.selectedIndex + 1) % q.options.length; play(); });
 $("#pq").addEventListener("change", ready);
@@ -259,6 +305,7 @@ const lineText = () => { const r = resultLine(hostName(), vs); return `${r.who} 
 const partyUrl = () => `${location.href.split("#")[0]}#party=${host}/${$("#pq").value}`;
 
 $("#card").addEventListener("click", async () => {
+  if (doneAt && performance.now() - doneAt < 500) return;
   try { made = await card(); } catch (e) { made = null; }
   if (!made || !$("#sheet").showModal) return copy(`${lineText()} ${partyUrl()}`, "결과를 복사했습니다. 붙여 넣어 보내세요.");
   URL.revokeObjectURL($("#sheet img").src);
@@ -289,6 +336,7 @@ function drawGuess() {
   const last = P.rounds[P.rounds.length - 1], g = me.guess;
   $$("[data-guess]").forEach((b) => b.setAttribute("aria-pressed", !!g && g.week === last.week && g.key === b.dataset.guess));
   const on = g && g.week === last.week && P.who[g.key], t = me.tally;
+  $("#toguess b").textContent = on ? `${josa(P.who[g.key].short, "을/를")} 찍었어요` : "다음 회 찍어 두기";
   $("#guessed").hidden = !on && !t;
   $("#guessed").textContent = `${on ? `${josa(P.who[g.key].short, "을/를")} 찍었어요. 바꾸려면 다른 손님을 누르세요.` : ""}${t ? ` 지금까지 ${t[1]}번 찍어 ${t[0]}번 맞혔어요.` : ""}`.trim();
 }
@@ -314,12 +362,17 @@ $$("[data-guess]").forEach((b) => b.addEventListener("click", () => {
 function readParty() {
   if (!location.hash.startsWith("#party=")) return;
   const m = /^#party=(cat|dog|both)\/(.+)$/.exec(location.hash);
-  if (!m || ![...$("#pq").options].some((o) => o.value === m[2])) return toast("공유 주소가 잘못됐거나 오래됐어요. 이번 회차를 보여 드려요.");
+  if (!m || ![...$("#pq").options].some((o) => o.value === m[2])) return toast(MSG.badparty.say);
   host = m[1];
   $("#pq").value = m[2];
 }
 readParty();
 addEventListener("hashchange", () => { if (location.hash.startsWith("#party=")) { readParty(); ready(); } });
 $("#book").open = false;
-ready();
 drawGuess();
+ready();
+document.fonts.ready.then(fit);
+narrow.addEventListener("change", refit);
+addEventListener("orientationchange", () => setTimeout(refit, 300));
+new ResizeObserver(refit).observe($("#news"));
+new ResizeObserver(refit).observe($("#told"));

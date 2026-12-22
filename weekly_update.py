@@ -2,6 +2,7 @@
 
 자료는 한 칸씩 뒤로 옮긴다: genrank -> genrank_prev(지난주) -> genrank_prev2(2주 전) -> 지움.
 지난주 자료는 달라진 이름을 견주는 데, 3주 자료는 동물을 말한 답을 세는 데 쓴다.
+집들이 회차는 3주보다 오래 남아야 하므로 parties.json에 한 줄씩 쌓는다.
 GENRANK_API_KEY=... python3 weekly_update.py
 """
 import argparse
@@ -16,6 +17,7 @@ import urllib.request
 from pathlib import Path
 
 import build
+import party
 
 API = "https://www.genrank.com/api/v2/questions/{}/results?language=ko"
 
@@ -64,6 +66,7 @@ def update(base_url, data=build.SHARED, dist=build.ROOT / "dist", get=fetch):
             check(d, slug, week)
             (new / "genrank" / f"{slug}.json").write_text(untoken(json.dumps(d, ensure_ascii=False)))
         (new / "history.json").write_text(json.dumps(site["history"], ensure_ascii=False))
+        party.save(build.load(new), new / "parties.json")  # 3주가 지나 지워질 답에서 회차마다의 첫 식물만 남긴다
         build.build(base_url, new, dist)  # 다 만들어진 뒤에만 dist를 바꾼다
     except BaseException:
         shutil.rmtree(new, ignore_errors=True)

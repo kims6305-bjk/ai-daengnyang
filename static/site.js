@@ -19,11 +19,14 @@ function toast(text) {
 
 // ---------- 저장 ----------
 let canStore = true;
-let me = { pet: null, kg: { ...DEFAULT_KG }, sure: {}, week: null, list: [] };
+let me = { pet: null, kg: { ...DEFAULT_KG }, sure: {}, week: null, list: [], name: "", guess: null, tally: null };
 try {
   const old = JSON.parse(localStorage.getItem("daengnyang") || "null");
   if (old && Array.isArray(old.list)) {
     me = { ...me, ...old, kg: { ...DEFAULT_KG }, sure: {} };
+    me.name = typeof old.name === "string" ? old.name.slice(0, 12) : "";
+    if (!old.guess || typeof old.guess.week !== "string") me.guess = null;
+    if (!Array.isArray(old.tally)) me.tally = null;
     for (const a in PET) if (old.kg && inRange(a, old.kg[a])) { me.kg[a] = old.kg[a]; me.sure[a] = !!(old.sure && old.sure[a]); }
   }
   localStorage.setItem("daengnyang", JSON.stringify(me));
@@ -286,7 +289,7 @@ function drawStand(el) {
 function drawLists() {
   const ps = pets();
   $$("[data-verdict]").forEach((el) => (el.innerHTML = verdictHTML(itemOf(el.dataset.verdict))));
-  $$(".results").forEach((el) => el.toggleAttribute("data-off", !ps));
+  $$(".results").forEach((el) => el.toggleAttribute("data-off", !ps && !(el.id === "lists" && $(".scene:not([data-later])").dataset.kind === "plant"))); // 식물 판정은 고양이와 개가 같아 고르기 전에도 보인다
   $$(".stand").forEach(drawStand);
   $$("[data-for]").forEach((el) => (el.hidden = chosen().length === 1 && chosen()[0] !== el.dataset.for));
   $$("[data-tag]").forEach((el) => {
@@ -299,6 +302,7 @@ function drawLists() {
   });
   drawFresh(ps);
   $$("[data-weekhit]").forEach((el) => (el.textContent = DATA.fresh.filter((id) => judgeAll(itemOf(id), basis(), DATA.ref).hit).length));
+  $$(".groups .for").forEach((el) => { el.first = el.first || el.textContent; if (!ps) el.textContent = el.first; });
   if (!ps) return;
   $$(".groups").forEach((box) => {
     if ($(".for", box)) $(".for", box).textContent = `${josa(box.dataset.kind === "plant" ? ps.map(([a]) => PET[a]).join("와 ") : label(ps), "이/가")} 있는 집이라면`;
@@ -309,8 +313,6 @@ function drawLists() {
       const n = $$("li", s).length;
       s.hidden = !n;
       $(".count", s).textContent = n || "";
-      const over = $(".over", s);
-      if (over) { over.hidden = n <= 3; over.textContent = n > 3 ? `외 ${n - 2}가지` : ""; $("ol", s).classList.toggle("fold", n > 3); }
     });
   });
 }
@@ -361,6 +363,7 @@ function draw(animate) {
   saveButtons();
   renderMy();
   script();
+  document.dispatchEvent(new Event("drawn")); // 집들이의 심사위원도 같은 동물로 맞춘다
 }
 
 function choose(pet) {
@@ -371,7 +374,6 @@ function choose(pet) {
 }
 // 고른 동물을 다시 누르면 처음 목록으로 돌아간다
 $$(".pet").forEach((b) => b.addEventListener("click", () => choose(b.dataset.pet === me.pet ? null : b.dataset.pet)));
-$$("[data-pick]").forEach((b) => b.addEventListener("click", () => choose(b.dataset.pick)));
 
 function weigh(a, value) {
   const kg = value === "" ? NaN : +value;
@@ -381,7 +383,7 @@ function weigh(a, value) {
   draw(true);
 }
 $$("[data-kg] input").forEach((el) => el.addEventListener("input", () => weigh(el.closest("[data-kg]").dataset.kg, el.value)));
-$$("[data-step]").forEach((b) => b.addEventListener("click", () => {
+$$("button[data-step]").forEach((b) => b.addEventListener("click", () => {
   const row = b.closest(".kg"), box = $("input", row), a = row.dataset.kg, up = +b.dataset.step, now = +box.value || 0;
   if (!a) { // 먹은 양
     const by = itemOf($("#what").dataset.item).kind === "medicine" ? 1 : 5, next = now + up * by;
@@ -407,6 +409,11 @@ function ask(slug) {
 if ($("#q")) $("#q").addEventListener("change", (e) => { ask(e.target.value); follow($(".scene:not([data-later])")); });
 
 document.addEventListener("click", (e) => {
+  const jump = e.target.closest('a[href^="#"]'), goal = jump && jump.hash.length > 1 && $(jump.hash);
+  if (goal) {
+    for (let d = goal.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; // 접힌 곳에 있으면 펼친다
+    if (jump.hash === "#ate") { e.preventDefault(); goal.scrollIntoView({ behavior: "instant" }); history.replaceState(null, "", "#ate"); } // 급할 때는 미끄러지지 않고 바로 간다
+  }
   const save = e.target.closest("[data-save]");
   if (save) toggleSave(save.dataset.save);
   const send = e.target.closest("[data-send]");
@@ -468,15 +475,17 @@ function readHash() {
   if (!got || (slug && (!$("#q") || ![...$("#q").options].some((o) => o.value === slug)))) return badLink();
   take(got);
   if (slug) { $("#q").value = slug; ask(slug); }
+  if ($("#shelf")) requestAnimationFrame(() => $("#shelf").scrollIntoView({ behavior: "instant" })); // 이 주소는 집들이가 아니라 선반의 결과다
 }
 
 // ---------- 우리 집 목록 ----------
 function renderMy() {
   if (!$("#my")) return;
   const ps = pets();
-  $("#mynone").hidden = me.list.length > 0;
-  $("#sendlist").disabled = !me.list.length;
-  $("#mylist").innerHTML = !me.list.length ? `<li class="slot" aria-hidden="true">${art("soil", "trace")}</li>`.repeat(4) : me.list.map((x) => {
+  const has = me.list.length > 0;
+  $("#mynone").hidden = has;
+  $("#myhas").hidden = $("#mylist").hidden = !has;
+  $("#mylist").innerHTML = !has ? "" : me.list.map((x) => {
     const item = itemOf(x.id);
     if (!item) return index ? `<li class="slot"><span class="thing">${art("plain")}<b>${esc(x.id)}</b><i>지금 자료에 없음</i></span><button type="button" data-save="${esc(x.id)}">빼기</button></li>` : "";
     const j = ps ? judgeAll(item, ps, DATA.ref) : { place: "", tag: "" };
@@ -494,17 +503,21 @@ function renderMy() {
   renderNews();
 }
 
-/** 목록을 마지막으로 본 주와 견준다. 홈 맨 위 한 줄(지난 측정과 견줌)과 같은 두 주를 견주면 한 줄은 숨긴다. */
+/** 목록을 마지막으로 본 주와 견준다. */
 function renderNews() {
   if (!me.week || me.week >= index.week) return;
   const fresh = index.items.filter((i) => i.weeks.includes(index.week) && !i.weeks.includes(me.week));
   const ps = pets() || [["cat", DEFAULT_KG.cat]];
   const hit = fresh.map((i) => [i, judgeAll(i, ps, index.ref)]).filter(([, j]) => j.hit);
   const unknown = fresh.filter((i) => !i.kind).length, met = fresh.length - unknown;
+  const lines = hit.map(([i, j]) => `<li><a href="${UP}item/${i.id}/"><b>${esc(i.label)}</b></a> ${esc(j.tag)}</li>`);
+  const from = `출처: ${DATA.cats.map(([url, text], i) => `<a href="${esc(url)}">${esc(i ? text.replace("GenRank.com ", "") : text)}</a>`).join(", ")} <span class="nb">측정 주 ${esc(index.week)}</span>`;
+  const blind = unknown ? `아직 확인 안 한 새 이름도 ${unknown}개 있습니다.` : "";
   $("#news").hidden = false;
-  if (DATA.prev === me.week) $("#wk").hidden = true;
-  $("#news div").innerHTML = `<p>${esc(me.week)}에 보신 뒤로 AI 답에 처음 나온 이름을 ${esc(index.week)} 측정에서 찾았습니다. ${hit.length ? `${label(ps)}에게 걸리는 것은 ${hit.length}개입니다.` : met ? `자료와 대조한 ${met}개 중에서는 걸리는 것을 찾지 못했어요. 괜찮다는 뜻이 아니에요.` : ""}${unknown ? ` 아직 확인 안 한 새 이름도 ${unknown}개 있습니다.` : ""} <a href="https://www.genrank.com/ko-kr">출처: GenRank.com</a></p>` +
-    `<ul>${hit.map(([i, j]) => `<li><a href="${UP}item/${i.id}/"><b>${esc(i.label)}</b></a> ${esc(j.tag)}</li>`).join("")}</ul>`;
+  document.documentElement.classList.add("has-news");
+  // 집들이를 밀어내지 않게 수만 먼저 보이고 이름은 펼치면 나온다
+  $("#news div").innerHTML = hit.length ? `<details><summary>새 이름 중 ${label(ps)}에게 걸리는 것 ${hit.length}개</summary><p>${esc(me.week)}에 보신 뒤로 AI 답에 처음 나온 이름입니다. ${blind}</p><ul>${lines.join("")}</ul><p>${from}</p></details>`
+    : `<p>${met ? `자료와 대조한 ${met}개 중에서는 걸리는 것을 찾지 못했어요. 괜찮다는 뜻이 아니에요.` : ""} ${blind} ${from}</p>`;
   $("#weekly").textContent = `${index.week} 측정이 새로 올라왔습니다. 마지막으로 보신 ${josa(me.week, "과/와")} 견준 결과가 맨 위에 있습니다.`;
 }
 
@@ -522,7 +535,7 @@ function search() {
   $("#found").innerHTML = hits.map((i) => {
     const same = (i.differs || []).length ? `<p class="same">${art("label", "mini")}AI가 말한 이름과 같은 제품인지 포장을 확인하세요.</p>` : "";
     const note = i.choco ? `<p>${esc(DATA.ref.choco.head)} ${esc(DATA.ref.choco.rest)}</p>` : verdictHTML(i);
-    return `<li><h4><a href="${esc(i.kind ? `${UP}item/${i.id}/` : i.gr)}">${esc(i.label)}</a></h4><button type="button" class="save" data-save="${esc(i.id)}"></button><div class="verdict">${note}</div>${same}<p class="meta"><a href="${esc(i.gr)}">GenRank.com에서 보기</a> · 측정 주 ${esc(index.week)}</p></li>`;
+    return `<li><h4><a href="${esc(i.kind ? `${UP}item/${i.id}/` : i.gr)}">${esc(i.label)}</a></h4><button type="button" class="save" data-save="${esc(i.id)}"></button><div class="verdict">${note}</div>${same}<p class="meta"><a href="${esc(i.gr)}">GenRank.com에서 보기</a> <span class="nb">측정 주 ${esc(index.week)}</span></p></li>`;
   }).join("");
   saveButtons();
 }
@@ -538,7 +551,7 @@ function loadIndex() {
 }
 
 // ---------- 병원에 말할 문장 ----------
-$$("[data-who]").forEach((b) => b.addEventListener("click", () => { ate = b.dataset.who; script(); }));
+$$("[data-who]").forEach((b) => b.addEventListener("click", () => { if (me.pet === "both") { ate = b.dataset.who; script(); } else if (me.pet !== b.dataset.who) choose(b.dataset.who); }));
 
 function names() {
   if (!$("#names")) return;
@@ -556,9 +569,7 @@ function eatenItem() {
 /** 병원에 말할 문장. 사람이 직접 넣거나 '맞아요'를 누른 몸무게와 양만 쓴다. 나머지는 모른다고 적고, 그대로 복사할 수 있게 둔다. */
 function script() {
   const who = me.pet === "both" ? ate : me.pet;
-  $("#nopet").hidden = !!me.pet;
-  $("#talk").hidden = !me.pet;
-  $("#who").hidden = me.pet !== "both";
+  $("#fixkg").hidden = !me.pet;
   $$("[data-who]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.who === who));
 
   let item = eatenItem();
@@ -582,13 +593,10 @@ function script() {
   if ($("#badcacao")) $("#badcacao").hidden = !loose || fit || ($("#cacao").value === "" && !$("#cacao").validity.badInput);
   if (fit) item = { kind: "chocolate", cacao, mgg: (DATA.ref.choco.perG * cacao) / 100 };
 
-  const say = $("#script"), dose = $("#dose"), ok = $("#copy");
+  const say = $("#script"), dose = $("#dose");
   say.textContent = dose.textContent = "";
-  ok.hidden = $("#sure").hidden = true;
-  if (!me.pet) return;
-  if (!who) return void (dose.textContent = "먹은 동물을 고르면 문장을 만들어 드려요.");
-
-  const kg = me.sure[who] && !wrong[who] ? me.kg[who] : null, ate_n = n !== null && (sureMuch || !page) ? n : null;
+  // 동물을 고르기 전에도 문장은 있다. 모르는 것은 모른다고 적고, 계산과 판정은 하지 않는다
+  const kg = who && me.sure[who] && !wrong[who] ? me.kg[who] : null, ate_n = n !== null && (sureMuch || !page) ? n : null;
   const [hour, min] = $("#when").value.split(":");
   const when = hour ? `${+hour < 12 ? "오전" : "오후"} ${+hour % 12 || 12}시${+min ? ` ${+min}분` : ""}에 ` : "";
   const round = (x) => num(sig3(x) > 999 ? Math.round(x) : sig3(x));
@@ -604,18 +612,17 @@ function script() {
   else if (item && item.kind === "noted") more = ` ${item.tell}`;
   else if (loose) more = " 카카오 함량은 아직 몰라요.";
   const eaten = what ? `${josa(much ? `${what} ${much}` : what, "을/를")} ${(item && item.verb) || "먹었어요"}.` : "무언가를 먹었어요. 무엇인지는 몰라요.";
-  say.textContent = `${kg === null ? "" : `${num(kg)}kg `}${PET[who]}가 ${when}${eaten}${kg === null ? " 몸무게는 확인하지 못했어요." : ""}${much ? "" : " 먹은 양은 몰라요."}${more}`;
-  ok.hidden = false;
+  say.textContent = `${kg === null ? "" : `${num(kg)}kg `}${josa(who ? PET[who] : "반려동물", "이/가")} ${when}${eaten}${kg === null ? " 몸무게는 확인하지 못했어요." : ""}${much ? "" : " 먹은 양은 몰라요."}${more}`;
 
   // 화면에 미리 채워 둔 값은 확인을 받아야 문장에 들어간다
-  const askKg = !me.sure[who] && !wrong[who], askMuch = page && !sureMuch && n !== null;
+  const askKg = !!who && !me.sure[who] && !wrong[who], askMuch = page && !sureMuch && n !== null;
   $("#sure").hidden = !askKg && !askMuch;
   $("[data-sure=kg]").hidden = !askKg;
   $("[data-sure=much]").hidden = !askMuch;
-  $("[data-sure=kg]").textContent = `${num(me.kg[who])}kg 맞아요`;
+  if (askKg) $("[data-sure=kg]").textContent = `${num(me.kg[who])}kg 맞아요`;
   if (askMuch) $("[data-sure=much]").textContent = `${amountText(item, n)} 먹었어요`;
 
-  const hint = [!typed && "먹은 것의 이름", kg === null && "몸무게", counted && ate_n === null && "먹은 양", !hour && "먹은 시각"].filter(Boolean);
+  const hint = [!who && "누가 먹었는지", !typed && "먹은 것의 이름", kg === null && "몸무게", counted && ate_n === null && "먹은 양", !hour && "먹은 시각"].filter(Boolean);
   if (kg !== null && ate_n !== null && item) dose.textContent = `${judge(item, who, kg, DATA.ref, ate_n).line} `;
   else if (counted && (loose || item.kind !== "medicine")) dose.textContent = `${DATA.ref.choco.head} ${DATA.ref.choco.rest} `;
   if (loose && !fit && who === "dog") dose.textContent += "포장에 적힌 카카오 %를 넣으면 계산해요. ";
@@ -654,8 +661,8 @@ function nextSunday() {
 // ---------- 시작 ----------
 // 측정일은 일요일, 갱신은 월요일. 화요일까지 새 자료가 없으면 지난 자료라고 알린다
 $("#old").hidden = Date.now() < new Date(`${DATA.week}T00:00:00`).getTime() + 9 * 864e5;
-if (!$("#old").hidden && $("#wk")) $("#wk").hidden = true; // 지난 자료를 "이번 주"라고 부르지 않는다
-if (matchMedia("(max-width: 899px)").matches) $$(".qk").slice(1).forEach((d) => (d.open = false));
+if (!$("#old").hidden && $("#week")) $("#week h2").firstChild.nodeValue = $("#week h2").firstChild.nodeValue.replace("이번 주", `${+DATA.week.slice(5, 7)}월 ${+DATA.week.slice(8)}일에`); // 지난 자료를 "이번 주"라고 부르지 않는다
+if (matchMedia("(max-width: 899px)").matches) $$("details[data-fold]").forEach((d) => (d.open = false)); // 좁은 화면에서는 자세한 것을 접어 둔다
 names();
 readHash();
 keep();
@@ -672,7 +679,7 @@ if ($("#my")) {
     toast("받은 목록을 담았습니다.");
   });
   $("#drop").addEventListener("click", closeShared);
-  $("#seen").addEventListener("click", () => { me.week = index.week; $("#news").hidden = true; $("#wk").hidden = false; keep(); });
+  $("#seen").addEventListener("click", () => { me.week = index.week; $("#news").hidden = true; document.documentElement.classList.remove("has-news"); keep(); });
   loadIndex();
   if (Date.now() > new Date(`${DATA.week}T00:00:00`).getTime() + 7 * 864e5) nextSunday();
 }

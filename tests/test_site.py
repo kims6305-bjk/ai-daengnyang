@@ -178,7 +178,7 @@ def test_no_verdict_of_safety(pages, dist):
     for path, html in pages.items():
         ours = re.sub(r'<q class="pet-quote">.*?</q>', "", html, flags=re.S)  # AI가 한 말을 따옴표로 옮긴 곳만 뺀다
         assert "안전" not in agencies.sub("", visible(ours)), path
-    for f in ("site.js", "judge.js"):
+    for f in ("site.js", "judge.js", "party.js"):
         assert "안전" not in (dist / f).read_text()
 
 
@@ -192,7 +192,7 @@ def test_banned_words(pages):
 def test_core_content_without_js(pages, site):
     home = visible(pages[""])
     for text in ("출처: GenRank.com", f"측정 주 {site['week']}", "수의사 검수 전", "AI 답에 나온 이름 중에 없을 뿐이에요", "읽지 못했습니다", "4초가 넘었습니다",
-                 "저장을 막고 있습니다", "공유 주소가 잘못", "뺄 것", "대신 고를 것", "ASPCA 개·고양이 목록 모두에 독성"):
+                 "저장을 막고 있습니다", "공유 주소가 잘못", "뺄 것", "들이기 전에 물어볼 것", "비독성으로 올라 있는 것", "권하는 목록이 아닙니다", "ASPCA 개·고양이 목록 모두에 독성"):
         assert text in home or text in re.sub(r"\s+", " ", home), text
     for q in site["questions"]:
         html = pages[f"q/{q['slug']}/"]
@@ -312,7 +312,7 @@ def test_weeks_move_back_one_step(copy_of):
                        ("2027-01-10", [{"2027-01-10"}, {"2027-01-03"}, {"2026-12-27"}])):
         assert weekly_update.update(BASE, data, dist, fake(data, week)) and weeks() == want
     assert all(len(list((data / name).glob("*.json"))) == 20 for name in folders)
-    assert sorted(p.name for p in data.iterdir()) == [*folders, "hazards.json", "history.json"]
+    assert sorted(p.name for p in data.iterdir()) == [*folders, "hazards.json", "history.json", "parties.json", "quotes.json"]  # 6차: 집들이 회차 기록과 원문 인용이 늘었다
     assert list(build.load(data)["weeks"]) == ["2026-12-27", "2027-01-03", "2027-01-10"]
     before = snapshot(data, dist)
     with pytest.raises(OSError):
@@ -335,7 +335,7 @@ def test_a1_nothing_reads_as_all_clear(pages, dist):
         ours = re.sub(r"<(blockquote|q)\b.*?</\1>", "", html, flags=re.S)
         assert not bad.search(visible(ours)), (path, bad.search(visible(ours)))
     script = (dist / "site.js").read_text()
-    assert not bad.search(script)
+    assert not bad.search(script) and not bad.search((dist / "party.js").read_text())
     # 5차: 무엇 중에서 못 찾았는지 분모를 앞에 붙인다
     assert "${of} 중에서는 기준을 넘는 것을 찾지 못했어요. 괜찮다는 뜻이 아니에요." in script and "이 자료로는 기준을" not in script and "판정하지 못했어요" in script
 
@@ -399,10 +399,13 @@ def test_a5_numbers_never_mislead(site):
     assert n > 200
 
 
-def test_a6_no_sentence_before_choosing(pages):
+def test_a6_sentence_before_choosing_knows_nothing(pages, dist):
+    """7차: 급할 때 바로 복사하게, 동물을 고르기 전에도 칸과 문장이 보인다. 대신 첫 HTML에는 동물, 몸무게, 계산이 없다."""
     for path, html in pages.items():
-        assert re.search(r'<div id="nopet"><p>누가 먹었는지 고르면', html), path
-        assert '<div id="talk" hidden>' in html and '<p id="script" class="speech"></p>' in html, path
+        assert '<div id="talk">' in html and "누가 먹었나요?" in html and '<p id="script" class="speech"></p>' in html, path
+        assert 'id="when"' in html and 'id="copy">문장 복사' in html and 'aria-pressed="true"' not in html[html.index('id="talk"'):html.index('id="script"')], path
+    script = (dist / "site.js").read_text()
+    assert "who && me.sure[who] && !wrong[who] ? me.kg[who] : null" in script  # 고르고 확인한 몸무게만 문장에 넣는다
 
 
 def test_a7_range_is_told_not_changed(dist):
@@ -454,7 +457,7 @@ def test_first_screen_words(site, pages):
     for slug in build.HOME:
         q = next(q for q in site["questions"] if q["slug"] == slug)
         assert f"이번 주 {len(q['answers'])}개 중 {sum(a['pet'] for a in q['answers'])}개" in pages[""]
-    assert "288개와 별개로, 이 식물 질문에서" in pages[""] and "288개에 든 이 약 질문에서" in pages[""]
+    assert pages[""].count("이 질문에서 동물을 말한 답") == len(build.HOME)
     assert "AI가 답한 이름" in pages[""]
     pair = re.search(r'id="pair".*?</section>', pages[""], re.S).group(0)  # 4차: 결론을 먼저, 견준 양은 모두 같은 크기로
     cat, dog = re.findall(r'<p class="who">.*?</b></p>(.*?)<div class="dose">', pair, re.S)[:2]
@@ -541,7 +544,7 @@ def test_prev_for_one_question_only(tmp_path):
     data, dist = with_prev(tmp_path, ["houseplants-easiest-care-ko"])
     assert set(build.load(data)["compare"]) == {"houseplants-easiest-care-ko"}
     home, q = squeeze((dist / "index.html").read_text()), squeeze((dist / "q/houseplants-easiest-care-ko/index.html").read_text())
-    assert "이번 주 새로 나온 이름 1개, 그중 걸리는 것 1 개" in home and "이번 주 새 이름 1개 · 걸리는 것 1 개" in home
+    assert "이번 주 새로 나온 이름 1개, 그중 걸리는 것 1 개" in home  # 6차: 같은 말을 하던 윗줄은 이 제목 하나로 합쳤다
     assert "이 질문에 새로 나온 이름 1개, 그중 걸리는 것 1 개" in q and "빠진 이름 1개 옛날풀" in q
     assert build.NO_PREV in (dist / "q/plants-best-general-3/index.html").read_text()
     assert len(build.load(data)["history"]) == 1  # 일부 질문만으로는 '우리 집' 비교에 쓰지 않는다
@@ -582,7 +585,7 @@ def test_three_weeks_of_mentions(site, pages):
         assert [r[1:] for r in build.tally(site, k)] == want
     home = squeeze(pages[""])
     assert "3번 측정(12월 6·13·20일)에서 AI 답 288개 중 동물을 말한 답은 1개 였어요" in home
-    assert "이 식물 질문에서 동물을 말한 답 이번 주 6개 중 0개, 지난주 6개 중 3개" in home
+    assert "이 질문에서 동물을 말한 답 이번 주 6개 중 0개, 지난주 6개 중 3개" in home
     for text in ("약 질문 8개 답 144개 중 1개", "초콜릿 질문 8개 답 144개 중 0개", "식물 질문 4개 답 72개 중 27개", "24개 중 10개", "24개 중 11개", "24개 중 6개", "AI가 모른다는 뜻은 아닙니다"):
         assert text in home, text
     easy = [sum(a["pet"] for q in qs if q["slug"] == build.HOME[0] for a in q["answers"]) for qs in site["weeks"].values()]
@@ -687,10 +690,11 @@ def test_item_pages_send_people_to_the_vet_first(site, pages):
 
 def test_home_order(pages):
     home = pages[""]
-    at = [home.index(x) for x in ('class="room"', 'class="band results"', 'id="said"', 'id="week"', 'id="pair"', 'id="ate"', 'id="my"', 'id="questions"', "<footer>")]
+    # 7차: 발견 다음에 무엇을 들일지, 이름 찾기와 우리 집 목록이 오고, 방과 예상은 그 뒤로 간다
+    at = [home.index(x) for x in ('id="party"', 'id="book"', 'id="found-out"', 'class="room"', 'class="band results"', 'id="my"', 'id="nest"', 'id="guess"', 'id="said"', 'id="pair"', 'id="ate"', 'id="week"', 'id="questions"', "<footer>")]
     assert at == sorted(at)
     assert home.index('id="my"') < home.index('id="s"') < home.index('id="mylist"') < home.index('id="questions"')
-    assert re.search(r'id="sendlist"[^>]* disabled', home) and re.search(r'id="mylist"><li class="slot" aria-hidden="true"><svg', home)
+    assert re.search(r'id="myhas" hidden>.*?id="sendlist"', home, re.S) and 'id="mylist"></ul>' in home  # 7차: 빈 목록은 한 줄만
     assert "한 주치" not in home
 
 
@@ -706,7 +710,7 @@ def test_instead_and_list_say_the_same_number(site, pages):
         stay = re.search(rf'<div class="groups short" data-q="{slug}".*?data-g="stay"><h3>[^<]*<span class="count">(\d+)', pages[""], re.S)
         assert shown == int(stay.group(1)), slug
         n += 1
-    assert n == 2
+    assert n == 4  # 7차: 집들이의 식물 질문 넷을 모두 선반에서 이어 볼 수 있다
 
 
 def test_related_never_reads_as_toxic(dist):
@@ -843,7 +847,7 @@ def test_home_counts_only_names_new_to_every_question(site, pages):
     assert len(each) == 199 and set(ids) < each and not {"drug-200610785", "plant-chamaedorea-elegans", "plant-pachira-aquatica"} & set(ids)
     home = squeeze(pages[""])
     blind = sum(not site["items"][i].get("kind") for i in ids)
-    assert f"이 중 {blind}개는 독성 자료와 대조하지 못했어요." in home and f"대조 못 한 것 {blind}개" in home
+    assert f"이 중 {blind}개는 독성 자료와 대조하지 못했어요." in home
     assert f"질문 페이지의 수를 더하면 {sum(len(c['new']) for c in site['compare'].values())}개입니다" in home
 
 

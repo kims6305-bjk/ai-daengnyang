@@ -1,5 +1,6 @@
 // 브라우저에서 실제로 눌러 보는 확인. 서버를 띄운 뒤: node tests/browser.mjs [주소]
 import { createRequire } from "module";
+import { readFileSync } from "fs";
 const { chromium } = createRequire(process.env.PLAYWRIGHT_ROOT || import.meta.url)("playwright");
 const base = process.argv[2] || "http://localhost:8000";
 const b = await chromium.launch();
@@ -13,9 +14,11 @@ const open = async (path = "/", opt = {}, before) => {
   await p.goto(base + path);
   return p;
 };
+const text = (p, s) => p.locator(s).innerText();
 const shown = (p, s) => p.locator(s).isVisible();
 const INDEX = "**/data/index.json";
 const MY = "#mylist li:not([aria-hidden])";
+const unfold = (p) => p.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true))); // 6차: 좁은 화면에서는 자세한 것을 접어 둔다
 
 let p = await open();
 await p.tap(".pet[data-pet=cat]");
@@ -62,9 +65,10 @@ ok("20초 뒤에는 실패로 알리고 다시 시도를 권함", (await shown(p
 const WEEK = JSON.parse(await p.locator("#data").textContent()).week;
 for (const [days, want] of [[8, false], [10, true]]) for (const path of ["/", "/item/drug-202106092/"]) {
   p = await open(path, {}, (p) => p.addInitScript((t) => { Date.now = () => t; }, new Date(WEEK + "T00:00:00").getTime() + days * 864e5));
-  ok(`측정 ${days}일 뒤 지난 자료 안내 ${want ? "보임" : "없음"} ${path}`, (await shown(p, "#old")) === want && (path !== "/" || (await shown(p, "#wk")) !== want));
+  ok(`측정 ${days}일 뒤 지난 자료 안내 ${want ? "보임" : "없음"} ${path}`, (await shown(p, "#old")) === want && (path !== "/" || (await p.locator("#week h2").innerText()).startsWith("이번 주") !== want)); // 6차: 지난 자료면 제목의 '이번 주'가 날짜로 바뀐다
 }
 p = await open("/");
+await unfold(p);
 ok("신고와 답의 막대 길이가 숫자와 같은 눈금", await p.$$eval(".calls tbody td", (tds) => tds.every((td) => {
   const bar = td.querySelector(".bar2").getBoundingClientRect(), room = td.clientWidth - parseFloat(getComputedStyle(td).paddingRight);
   return Math.abs(bar.width - Math.max(2, (parseFloat(td.querySelector("b").textContent) / 40) * room)) < 1.5 && Math.round(bar.height) === 14;
@@ -104,8 +108,15 @@ p = await open("/", {}, async (p) => {
   });
 });
 await p.waitForTimeout(400);
-const news = (await shown(p, "#news")) ? await p.locator("#news").innerText() : "";
+const news = (await shown(p, "#news")) ? await p.locator("#news").textContent() : "";
 ok("새 주: 새로 오른 것만 맨 위에", news.includes("몬스테라") && !news.includes("산세베리아"));
+// 새 이름이 많아도 집들이가 멀리 밀려나지 않는다
+p = await open("/", {}, (p) => p.addInitScript(() => localStorage.setItem("daengnyang", JSON.stringify({ pet: "cat", week: "2026-12-13", list: [{ id: "plant-hoya-carnosa", week: "2026-12-13" }] }))));
+await p.waitForSelector("#news:not([hidden])");
+// 7차: 넷도 펼치지 않고 수만 보인다. 다시 온 사람의 띠까지 넣어 홈 길이를 지키려고 줄였다
+ok("7차 다시 왔을 때 새 이름은 수만 보이고 펼치면 모두 나옴", (await text(p, "#news")).includes("걸리는 것 33개") && (await p.locator("#news li:visible").count()) === 0 && (await p.locator("#news li").count()) === 33 && (await p.locator("#party").boundingBox()).y < 600);
+await p.tap("#news summary");
+ok("7차 펼치면 이름과 출처, 측정 주", (await p.locator("#news li:visible").count()) === 33 && /출처: GenRank.com.*측정 주 2026-12-20/.test((await text(p, "#news")).replace(/\s+/g, " ")));
 
 p = await open("/", { javaScriptEnabled: false });
 const plain = await p.locator("main").innerText();
@@ -131,11 +142,11 @@ ok("키보드로 고르기, 움직임 줄이기에서 애니메이션 0", (await
 
 // ---------- 첫 화면과 길이 ----------
 const S = ".scene:not([data-later]) ";
+const PLANTS = ["houseplants-easiest-care-ko", "plants-best-general-2", "plants-best-general-3", "plants-indoor-air-quality-ko"];
 const COLD = "health-otc-best-cold-medicine-2", PAIN = "health-otc-best-pain-relief", CHOCO = "food-chocolate-best-dark-chocolate";
-const text = (p, s) => p.locator(s).innerText();
 const bottom = (p, s) => p.evaluate((s) => Math.max(...[...document.querySelectorAll(s)].map((e) => e.getBoundingClientRect().bottom)), s);
 p = await open("/");
-ok("고르기 전 문장이 첫 화면에", /이번 주 6개 중 \d개, 지난주 6개 중 \d개/.test(await text(p, S + ".big")) && /3번 측정\(12월 6·13·20일\)에서.*288개 중 동물을 말한 답은/.test((await text(p, ".claim")).replace(/\s+/g, " ")) && (await bottom(p, S + ".shelf .thing")) < 844);
+ok("고르기 전 문장과 근거가 있음", /이번 주 6개 중 \d개, 지난주 6개 중 \d개/.test(await text(p, S + ".big")) && /3번 측정\(12월 6·13·20일\)에서.*288개 중 동물을 말한 답은/.test((await text(p, ".claim")).replace(/\s+/g, " "))); // 6차: 첫 화면은 집들이가 되고 선반은 아래로 내려갔다
 ok("고르기 전에도 '벌써 먹었어요'가 위쪽에", (await shown(p, ".now")) && (await bottom(p, ".now")) < 60);
 await p.tap(".now");
 await p.waitForTimeout(900);
@@ -153,7 +164,22 @@ for (const who of ["cat-4", "dog-5", "dog-30", "cat-4+dog-5"]) for (const q of s
   await p.waitForTimeout(150);
   longest = Math.max(longest, await p.evaluate(() => document.documentElement.scrollHeight));
 }
-ok("홈 길이 7,000px 이하(390px, 고른 뒤 모든 질문)", slugs.length === 5 && longest <= 7000, String(longest));
+ok("홈 길이 7,000px 이하(390px, 고른 뒤 모든 질문)", slugs.length === 7 && longest <= 7000, String(longest));
+// 7차: 다시 온 사람(새 이름 띠, 예상 결과, 담은 목록, 이름)이 심사를 마친 가장 긴 상태도 잰다
+longest = 0;
+for (const pet of ["cat", "dog", "both"]) for (const q of PLANTS) {
+  p = await open("/", {}, (p) => p.addInitScript((pet) => localStorage.setItem("daengnyang", JSON.stringify({ pet, name: "나비", week: "2026-12-13", list: [{ id: "drug-202106092", week: "2026-12-13" }], guess: { week: "2026-12-13", key: "gpt" } })), pet));
+  await p.waitForSelector("#news:not([hidden])");
+  await p.selectOption("#pq", `2026-12-20/${q}`);
+  await p.tap("#open");
+  await p.tap("#skip");
+  await p.waitForSelector("#party[data-step=done]");
+  await p.evaluate((q) => { document.querySelector("#q").value = q; ask(q); }, q);
+  await p.waitForTimeout(150);
+  if (!(await shown(p, "#told"))) longest = 99999;
+  longest = Math.max(longest, await p.evaluate(() => document.documentElement.scrollHeight));
+}
+ok("7차 다시 온 사람의 띠까지 넣어도 홈 길이 7,000px 이하", longest <= 7000, String(longest));
 
 // ---------- A. 다칠 수 있는 말 ----------
 p = await open(`/#dog-30/${CHOCO}`);
@@ -173,7 +199,8 @@ await p.waitForTimeout(200);
 ok("A4 정확히 같으면 '기준에 닿음'", (await text(p, ".nums strong")).includes("닿음") && (await text(p, ".verdict")).includes("넘음이 아니라 닿음"));
 
 p = await open("/item/drug-202106092/");
-ok("A6 고르기 전에는 문장 없음", (await shown(p, "#nopet")) && !(await shown(p, "#script")) && !(await shown(p, "#copy")));
+// 7차: 급할 때 고르지 않고도 바로 복사한다. 모르는 동물과 몸무게, 양은 지어내지 않는다
+ok("A6 고르기 전 문장: 바로 복사할 수 있고 동물, 몸무게, 계산이 없음", (await text(p, "#script")).startsWith("반려동물이 타이레놀을 먹었어요. 몸무게는 확인하지 못했어요. 먹은 양은 몰라요.") && (await shown(p, "#copy")) && (await shown(p, "#when")) && !/고양이|개가|\dkg|1kg에|모두|기준/.test(await text(p, "#script")) && !/고양이|개가|위험/.test(await text(p, "#dose")) && !(await shown(p, "[data-sure=kg]")), await text(p, "#script"));
 await p.fill("#kg-cat", "7").catch(() => {});
 await p.tap(".pet[data-pet=cat]");
 await p.fill("#kg-cat", "40");
@@ -214,7 +241,9 @@ ok("B3 몸무게가 맞다고 하면 g으로 바로 계산", /나타나는 양\(
 p = await open(`/#cat-4+dog-30/${PAIN}`);
 await p.waitForTimeout(300);
 ok("B2 둘 다: 몸무게 칸 둘, 이름표에 누구 때문인지", (await p.inputValue("#kg-cat")) === "4" && (await p.inputValue("#kg-dog")) === "30" && (await text(p, S + ".fallen")).includes("고양이 때문에"));
-ok("B2 둘 다: 누가 먹었는지 고르기 전에는 문장 없음", (await shown(p, "#who")) && !(await shown(p, "#copy")));
+ok("B2 둘 다: 누가 먹었는지 고르기 전에는 어느 동물인지, 몇 kg인지 적지 않음", (await shown(p, "#who")) && (await shown(p, "#copy")) && (await text(p, "#script")).startsWith("반려동물이") && !/kg|고양이|개가/.test(await text(p, "#script")));
+await p.tap("[data-who=dog]");
+ok("B2 고르면 그 동물로", (await text(p, "#script")).startsWith("개가") || (await text(p, "#script")).startsWith("30kg 개가"), await text(p, "#script"));
 ok("B1 선반과 아래 목록이 같은 수를 셈", (await p.locator(S + ".thing").count()) === (await p.locator(".groups:not([data-later]) [data-g] li").count()));
 
 // ---------- 검색 ----------
@@ -265,22 +294,24 @@ ok("'병원에 말할 문장'을 누르면 문장으로", await inside(p, "#scri
 
 p = await open("/");
 await p.waitForTimeout(300);
-ok("빈 목록에는 빈 선반, 보내기는 못 누름", (await p.locator("#mylist .trace").count()) === 4 && (await p.locator("#sendlist").isDisabled()));
+ok("7차 빈 목록은 한 줄만, 보내기 단추도 없음", (await shown(p, "#mynone")) && !(await shown(p, "#mylist")) && !(await shown(p, "#sendlist")));
+await unfold(p);
 ok("새 이름은 고르기 전 3개까지", (await p.locator("[data-fresh] li:visible").count()) === 3);
 for (const who of ["cat", "dog"]) {
   await p.tap(`.pet[data-pet=${who}]`);
   const hit = +(await text(p, "#week [data-weekhit]")), rest = +((await text(p, "[data-freshrest]")).match(/\d+/) || [0])[0];
-  ok(`새 이름 수가 고른 동물에 맞음 (${who})`, hit > 0 && hit === (await p.locator("[data-fresh] li:visible").count()) + rest && (await text(p, "#wk")).includes(`${hit}개`), `${hit}`);
+  ok(`새 이름 수가 고른 동물에 맞음 (${who})`, hit > 0 && hit === (await p.locator("[data-fresh] li:visible").count()) + rest, `${hit}`);
 }
 await p.fill("#s", "호야");
 await p.tap("#found .save");
-ok("담으면 보내기를 누를 수 있음", (await p.locator(MY).count()) === 1 && !(await p.locator("#sendlist").isDisabled()));
+ok("담으면 보내기를 누를 수 있음", (await p.locator(MY).count()) === 1 && (await shown(p, "#sendlist")) && !(await shown(p, "#mynone")));
 for (const who of ["#cat-4", "#dog-30", "#cat-4+dog-5"]) {
   p = await open("/" + who);
   await p.waitForTimeout(300);
-  const [a, b] = [await text(p, S + ".instead"), await text(p, ".groups:not([data-later]) .g-stay .count")];
+  await unfold(p);
+  const [a, b] = [await p.locator(S + ".instead").textContent(), await text(p, ".groups:not([data-later]) .g-stay .count")];
   ok(`'대신'과 목록의 수가 같음 (${who})`, 2 + +(a.match(/외 (\d+)가지/) || [0, 0])[1] === +b);
-  ok(`'외 1가지'로 하나만 숨기지 않음 (${who})`, !(await p.$$eval(".over", (e) => e.some((x) => !x.hidden && x.textContent === "외 1가지"))));
+  ok(`7차 목록이 이름을 숨기지 않음 (${who})`, +b === (await p.locator(".groups:not([data-later]) .g-stay li:visible").count()) && (await text(p, ".groups:not([data-later]) .g-stay")).includes("배탈이 날 수 있어요"));
 }
 
 // ---------- 3차 ----------
@@ -510,6 +541,7 @@ for (const w of ["백합", "양파", "포도"]) {
   await p.fill("#s", w);
   ok(`5차 '${w}': 없다고 괜찮은 게 아니라는 말과 ASPCA 링크`, (await p.locator("#found li").count()) === (w === "포도" ? 1 : 0) && (await text(p, "#load")).includes("여기 없다고 괜찮은 게 아니에요") && (await p.locator("#load a[href*='aspca.org']:visible").count()) === 3, (await text(p, "#found")).slice(0, 40)); // '포도'는 '무인양품 포도 구미 초콜릿'만 걸린다
 }
+await unfold(p);
 for (const who of ["", "cat", "dog", "both"]) {
   if (who) await p.tap(`.pet[data-pet=${who}]`);
   const first = await p.$$eval("[data-fresh] li", (e) => e.filter((x) => x.offsetParent).map((x) => [x.classList.contains("turned"), x.innerText.replace(/\s+/g, " ")]));
@@ -526,6 +558,176 @@ for (const who of ["cat-4", "dog-5", "cat-4+dog-5"]) for (const [w, h] of [[390,
   const mark = await p.$$eval(S + ".shelf .thing[data-place=tilt]", (e) => e.length === 4 && e.every((x) => getComputedStyle(x.querySelector("i"), "::before").content.startsWith('"!') && getComputedStyle(x, "::after").content === "none"));
   ok(`5차 노란 표의 이름과 아랫단 화분 사이 (${who}, ${w}px)`, gaps.length > 0 && Math.min(...gaps) >= 18 && mark, gaps.join());
 }
+
+// ---------- 6차: 집들이 ----------
+// 7차: 이름 찾기가 쓰는 표기 규칙(dist/data/index.json의 spell)으로 이름과 글을 맞춘 뒤 견준다
+const SPELL = await (await fetch(base + "/data/index.json")).json().then((d) => d.spell), join = (s) => SPELL.reduce((t, [a, b]) => t.split(a).join(b), s.toLowerCase().replace(/\s+/g, ""));
+// 손님의 첫 식물과 심사를 화면의 코드와 따로, 원본 응답에서 다시 구해 견준다
+const ROOT = new URL("../", import.meta.url), json = (f) => JSON.parse(readFileSync(new URL(f, ROOT), "utf8"));
+const status = Object.fromEntries(json("shared/hazards.json").items.flatMap((i) => i.names.map((n) => [join(n), i.status || ""])));
+const truth = {};
+for (const dir of ["genrank_prev2", "genrank_prev", "genrank"]) for (const slug of PLANTS) {
+  const d = json(`shared/${dir}/${slug}.json`);
+  truth[`${d.week_start}/${slug}`] = d.responses.map((r) => {
+    const hit = r.entities.map((e) => [join(r.response_text).indexOf(join(e.name)), -join(e.name).length, e.name]).filter((x) => x[0] >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
+    const name = hit ? hit[2] : r.entities.length ? [...r.entities].sort((a, b) => a.rank - b.rank)[0].name : null;
+    return [name || "빈손", !name ? "empty" : { toxic: "out", toxic_ncsu: "out", related: "glare", not_toxic: "in" }[status[join(name)]] || "unknown"];
+  });
+}
+const WHO = { cat: "고양이가", dog: "개가", both: "고양이와 개가" }, off = [];
+let parties = 0, guestsSeen = 0;
+p = await open("/");
+for (const who of Object.keys(WHO)) for (const [key, want] of Object.entries(truth)) {
+  await p.goto("about:blank");
+  await p.goto(`${base}/#party=${who}/${key}`);
+  await p.tap("#open");
+  await p.tap("#skip");
+  await p.waitForSelector("#party[data-step=done]");
+  const got = await p.$$eval("#slots li", (e) => e.map((x) => [x.querySelector("b").textContent, x.className.replace(/s-| ?wait/g, "")]));
+  const n = (x) => want.filter((w) => w[1] === x).length, line = (await text(p, "#line")).replace(/\s+/g, " "), rest = await text(p, "#rest");
+  const says = [["glare", "노려봄"], ["in", "받아 줌"], ["unknown", "모름"], ["empty", "빈손"]].every(([k, w]) => (n(k) && !(k === "in" && !n("out")) ? rest.includes(`${w} ${n(k)}${k === "empty" ? "명" : "개"}`) : !rest.includes(`${w} `)));
+  const pots = want.length - n("empty"), note = await text(p, "#note"), stamps = await p.$$eval("#slots .seal", (e) => e.map((x) => x.textContent));
+  const fits = note.includes("수의사 검수 전") && note.includes("모르는 화분은 받지 않았어요") === !!n("unknown") && note.includes("받아 준 화분도") === !!n("in") && note.includes("노려본 화분") === !!n("glare") && stamps.join() === want.map((w) => ({ out: "돌려보냄", glare: "노려봄", in: "받아 줌", unknown: "모름", empty: "빈손" })[w[1]]).join() && (await p.getAttribute("#stage", "data-mood")) === (n("in") ? "glad" : "glare") && (await text(p, "#asked")).length > 5;
+  if (JSON.stringify(got) !== JSON.stringify(want) || !line.startsWith(WHO[who]) || !line.includes(`화분 ${pots}개`) || (n("out") ? !line.includes(`${n("out")}개를 돌려보냈어요`) : line.includes("돌려보냈")) || !says || !fits) off.push(`${who}/${key} ${line} ${rest} ${JSON.stringify(got)}`);
+  parties++; guestsSeen += got.length;
+}
+ok("6차 세 회차 × 질문 4개 × 고양이·개·둘 다: 첫 식물, 심사, 결과의 수가 원본과 같음", parties === 36 && guestsSeen === 216 && !off.length, off.join("\n"));
+
+for (const [w, h] of [[320, 568], [360, 740], [375, 667], [390, 844], [430, 932], [1280, 900]]) {
+  p = await open("/", { viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: true });
+  await p.waitForTimeout(200);
+  ok(`6차 시작 단추와 '벌써 먹었어요'가 첫 화면에 (${w}x${h})`, (await bottom(p, "#open")) <= h && (await bottom(p, ".now")) < 60 && (await p.locator("#open").boundingBox()).height >= 56, String(await bottom(p, "#open")));
+  await p.tap("#open");
+  await p.waitForTimeout(150);
+  ok(`6차 한 번 눌러 시작, 다음 손님과 결과 바로 보기가 화면 안에 (${w}x${h})`, (await p.getAttribute("#party", "data-step")) === "play" && (await bottom(p, "#skip")) <= h && (await bottom(p, "#next")) <= h && (await shown(p, ".now")), String(await bottom(p, "#skip")));
+  await p.tap("#skip");
+  await p.waitForSelector("#party[data-step=done]");
+  ok(`6차 결과 문장과 보내기 단추가 화면 안에, 넘침 0 (${w}x${h})`, (await bottom(p, "#card")) <= h && (await p.evaluate(() => document.querySelector("#line").getBoundingClientRect().top >= 0 && document.documentElement.scrollWidth <= innerWidth)), String(await bottom(p, "#card")));
+}
+p = await open("/");
+let t0 = Date.now();
+await p.tap("#open");
+await p.waitForSelector("#party[data-step=done]", { timeout: 30000 });
+ok("6차 건너뛰지 않아도 30초 안에 끝남, 날던 화분이 남지 않음", Date.now() - t0 < 30000 && (await p.locator(".fly").count()) === 0, `${((Date.now() - t0) / 1000).toFixed(1)}초`);
+await p.tap("#more");
+ok("6차 다음 편이 바로 시작됨", (await p.getAttribute("#party", "data-step")) === "play" && (await p.inputValue("#pq")) === `${WEEK}/plants-best-general-2`);
+await p.tap(".now");
+ok("6차 집들이 중에도 '벌써 먹었어요'가 바로 됨", await p.evaluate(() => { const y = document.querySelector("#ate").getBoundingClientRect().top; return y > -5 && y < 80; }));
+p = await open("/", { reducedMotion: "reduce" });
+await p.tap("#open");
+await p.waitForTimeout(60);
+ok("6차 움직임 줄이기: 누르면 바로 결과, 움직임 0", (await p.getAttribute("#party", "data-step")) === "done" && (await p.evaluate(() => document.getAnimations().length)) === 0);
+p = await open("/", { javaScriptEnabled: false });
+ok("6차 JS 없이도 결과와 방명록이 읽힘", /5개를 돌려보냈어요/.test(await text(p, "#result")) && (await p.locator("#slots li:visible").count()) === 6 && !(await shown(p, "#open")) && (await p.locator("#book tbody tr").count()) === 24);
+
+// 이름은 글자로만 들어가고, 주소나 요청에 실리지 않는다
+const EVIL = "<img onerror=window.hacked=1 src=x>", asked6 = [];
+p = await open("/", {}, (p) => p.on("request", (r) => asked6.push(r.url())));
+await p.fill("#petname", EVIL);
+await p.evaluate((v) => { me.name = v; keep(); naming(); }, EVIL); // 글자 수 제한을 지나쳐도
+await p.tap("#open");
+await p.tap("#skip");
+await p.waitForSelector("#party[data-step=done]");
+ok("6차 이름 칸의 <img onerror>는 글자로만", (await text(p, "#line")).includes(EVIL) && (await p.locator("#line img, [data-petname] img").count()) === 0 && (await p.evaluate(() => window.hacked)) === undefined && (await text(p, "[data-petname]")).includes("<img"));
+await p.reload();
+await p.waitForTimeout(300);
+ok("6차 저장된 이름도 글자로만", (await p.inputValue("#petname")).startsWith("<img") && (await p.locator("[data-petname] img").count()) === 0 && (await p.evaluate(() => window.hacked)) === undefined);
+await p.fill("#petname", "나비");
+await p.evaluate(() => { navigator.share = undefined; navigator.clipboard.writeText = (t) => { window.sent = t; return Promise.resolve(); }; });
+await p.tap("#open");
+await p.tap("#skip");
+await p.tap("#card");
+await p.waitForSelector("#sheet[open]");
+const card = await p.$eval("#sheet img", async (i) => { await i.decode(); return [i.naturalWidth, i.naturalHeight, i.alt, i.src.slice(0, 5)]; });
+ok("6차 결과 카드: 크기와 문장의 수", card[0] === 1080 && card[1] === 1350 && card[3] === "blob:" && card[2].startsWith("나비가 화분 6개 중 5개를 돌려보냈어요") && card[2].includes("노려봄 1개"), card.join(" "));
+const drawn = await p.evaluate(async () => { const say = [], old = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { say.push(t); return old.call(this, t, ...a); }; await window.eval("card()"); CanvasRenderingContext2D.prototype.fillText = old; return say; });
+ok("6차 카드에 그린 글자: 수, 여섯 식물, 출처, 검수 전", drawn.includes("5개를 돌려보냈어요") && drawn.some((t) => t.startsWith("노려봄 1개")) && truth[`${WEEK}/${PLANTS[0]}`].every(([name]) => drawn.includes(name)) && drawn.some((t) => t.includes("GenRank.com") && t.includes(WEEK) && t.includes("수의사 검수 전")), drawn.join(" / "));
+await p.tap("#send");
+const sent = await p.evaluate(() => window.sent), url6 = sent.slice(sent.indexOf("http"));
+ok("6차 보내는 주소에 이름이 없음", url6.endsWith(`#party=cat/${WEEK}/${PLANTS[0]}`) && !decodeURIComponent(url6).includes("나비") && asked6.every((u) => !/나비|onerror/.test(decodeURIComponent(u))) && asked6.every((u) => u.startsWith(base) || u.startsWith("blob:") || u.startsWith("data:")), url6);
+p = await open("/#party=dog/2026-12-06/plants-best-general-3");
+ok("6차 받은 주소로 같은 회차가 열림", (await p.getAttribute("#party", "data-host")) === "dog" && (await text(p, "#round")).startsWith("1회 집들이"));
+for (const h of ["#party=", "#party=bird/2026-12-06/plants-best-general-3", "#party=cat/2020-01-01/x", "#party=cat/<img src=x>"]) {
+  p = await open("/" + h);
+  await p.waitForTimeout(150);
+  ok(`6차 잘못된 집들이 주소 ${h}`, (await text(p, "#toast")).includes("공유 주소가 잘못") && (await text(p, "#round")).startsWith("3회") && (await shown(p, "#open")));
+}
+p = await open("/");
+await p.tap(".judges [data-host=dog]");
+ok("6차 심사위원과 선반의 동물이 같이 바뀜", (await p.getAttribute(".pet[data-pet=dog]", "aria-pressed")) === "true" && (await p.getAttribute("#party", "data-host")) === "dog");
+
+// 다음 주 예상: 새 회차가 오면 맞았는지 알리고, 이 기기에만 저장한다
+p = await open("/");
+await p.tap("[data-guess=gpt]");
+ok("6차 예상을 찍으면 저장되고 표시됨", (await p.getAttribute("[data-guess=gpt]", "aria-pressed")) === "true" && (await text(p, "#guessed")).includes("GPT") && (await p.evaluate(() => JSON.parse(localStorage.daengnyang).guess.key)) === "gpt");
+await p.reload();
+ok("6차 새 측정 전에는 결과를 말하지 않음", !(await shown(p, "#told")) && (await p.getAttribute("[data-guess=gpt]", "aria-pressed")) === "true");
+const living = Object.fromEntries(json(`shared/genrank/${PLANTS[2]}.json`).responses.map((r, i) => [i, truth[`${WEEK}/${PLANTS[2]}`][i][1]]));
+const keys = ["claude", "gemini", "gpt", "overview", "tab", "briefing"];
+for (const key of keys) {
+  p = await open("/", {}, (p) => p.addInitScript((key) => { if (!localStorage.daengnyang) localStorage.setItem("daengnyang", JSON.stringify({ list: [], guess: { week: "2026-12-13", key } })); }, key));
+  const i = await p.evaluate(([k, w, q]) => DATA.party.rounds.find((r) => r.week === w).q[q].findIndex((x) => x[0] === k), [key, WEEK, PLANTS[2]]);
+  const hit = living[i] === "out", said6 = await text(p, "#told");
+  await p.reload();
+  ok(`6차 예상 맞히기 (${key}, ${hit ? "맞음" : "빗나감"})`, said6.includes(hit ? "예상이 맞았어요!" : "이번엔 빗나갔어요.") && (await p.evaluate(() => JSON.parse(localStorage.daengnyang).tally.join())) === `${hit ? 1 : 0},1`, said6);
+}
+await p.tap("#ok");
+await p.reload();
+ok("6차 확인하면 사라지고 맞힌 수는 남음", !(await shown(p, "#told")) && (await text(p, "#guessed")).includes("1번 찍어"));
+p = await open("/", {}, (p) => p.addInitScript(() => localStorage.setItem("daengnyang", JSON.stringify({ list: [], name: { a: 1 }, guess: { week: 5, key: "<b>" }, tally: "x" }))));
+ok("6차 저장된 값이 망가져도 열림", await shown(p, "#open"));
+
+// ---------- 7차 ----------
+const seen7 = (p, s) => p.$$eval(s, (e) => e.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }));
+const hits7 = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1;
+for (const [w, h] of [[320, 568], [390, 844], [1280, 900]]) {
+  for (const key of Object.keys(truth)) {
+    p = await open(`/#party=cat/${key}`, { viewport: { width: w, height: h }, isMobile: w < 700, reducedMotion: "reduce" });
+    await p.evaluate(() => document.fonts.ready);
+    const door = (await seen7(p, ".doorway"))[0], table = (await seen7(p, ".table"))[0], bodies = await seen7(p, ".guest .body"), pots = await seen7(p, ".guest .hold"), tags = await seen7(p, ".tagline"), cat = (await seen7(p, ".j-cat"))[0];
+    const said = await p.$$eval(".tagline", (e) => e.map((x) => [x.querySelector("small").textContent, x.querySelector("b").textContent, Math.min(...[...x.children].map((c) => parseFloat(getComputedStyle(c).fontSize)))]));
+    const problems = [bodies.length === 6 ? "" : "손님 수", said.every((x, i) => x[0] && x[1] === truth[key][i][0] && x[2] >= 13) ? "" : "이름", bodies.every((r) => r[0] >= door[0] && r[2] <= door[2] && r[1] >= door[1]) ? "" : "문틀 밖", [...pots, ...tags].every((r) => r[3] <= table[1] + 4) ? "" : "탁자에 잘림",
+      bodies.every((a, i) => bodies.every((b, j) => i === j || !hits7(a, b)) && tags.every((b) => !hits7(a, b) || b === tags[i])) ? "" : "손님끼리 닿음", bodies.slice(4).every((r) => !hits7(r, cat)) ? "" : "고양이와 닿음"].filter(Boolean);
+    ok(`7차 시작 전: 여섯 이름과 화분이 다 보이고 겹치지 않음 (${w}px, ${key})`, !problems.length, problems.join());
+    await p.context().close();
+  }
+}
+p = await open("/");
+await p.tap("#open");
+await p.waitForSelector("#now .seal");
+const now7 = async () => (await text(p, "#now")).replace(/\s+/g, " ");
+ok("7차 진행 카드: 몇 번째, AI 이름, 식물, 판정, 노려봄의 뜻", /^1 \/ 6 Claude Haiku/.test(await now7()) && (await now7()).includes("스투키") && (await now7()).includes("노려봄") && (await now7()).includes("비슷한 종에 독성이 있어요. 들이기 전에 병원에 물어보세요."), await now7());
+await p.tap("#next");
+await p.waitForTimeout(250);
+ok("7차 '다음 손님'을 누르면 바로 다음으로", (await now7()).startsWith("2 / 6"), await now7());
+await p.tap("#next");
+await p.waitForSelector("#now .seal", { timeout: 400 });
+ok("7차 판정 전에 누르면 판정부터", (await now7()).startsWith("2 / 6") && (await now7()).includes("돌려보냄"), await now7());
+for (let i = 0; i < 14 && (await p.getAttribute("#party", "data-step")) === "play"; i++) { await p.locator("#next").tap({ timeout: 500 }).catch(() => {}); await p.waitForTimeout(120); }
+await p.waitForSelector("#party[data-step=done]");
+ok("7차 끝까지 눌러도 여섯을 모두 심사하고 화분이 남지 않음", (await p.locator("#slots li").count()) === 6 && (await p.locator(".fly").count()) === 0);
+for (const w of [320, 390]) {
+  p = await open("/", { viewport: { width: w, height: w === 320 ? 568 : 844 } });
+  await p.tap("#open");
+  await p.waitForSelector("#bang.b-glare:not(:empty)");
+  await p.waitForTimeout(700);
+  const [bang] = await seen7(p, "#bang"), [head] = await seen7(p, ".j-cat .head"), [bub] = await seen7(p, "#bubble"), [on] = await seen7(p, ".guest.on .body");
+  ok(`7차 '빤히…'가 고양이 눈을 덮지 않고 말풍선이 말하는 손님 위에 (${w}px)`, bang[3] <= head[1] + (head[3] - head[1]) * 0.35 && Math.abs((bub[0] + bub[2]) / 2 - (on[0] + on[2]) / 2) < 12 && bub[3] <= on[1] + 12, JSON.stringify([bang, head, bub, on]));
+}
+p = await open("/", { viewport: { width: 320, height: 568 } });
+await p.tap("#open");
+await p.tap("#skip");
+await p.waitForSelector("#party[data-step=done]");
+const [q7, l7, n7, c7, s7] = (await Promise.all(["#asked", "#line", "#note", "#card", "#slots"].map((s) => seen7(p, s)))).map((x) => x[0]);
+ok("7차 320px: 물은 말, 판정, 주의, 보내기 단추, 여섯 칸 순서", q7[3] <= l7[1] + 2 && l7[3] <= n7[1] && n7[3] <= c7[1] && c7[3] <= s7[1] + 2 && c7[3] <= 568, JSON.stringify([q7, l7, n7, c7, s7]));
+await p.tap("#toshelf");
+await p.waitForTimeout(900);
+ok("7차 결과에서 그 답의 나머지 식물로 이어짐", (await p.locator(S + ".fallen .thing").count()) === 5 && (await p.evaluate(() => Math.abs(document.querySelector("#shelf").getBoundingClientRect().top) < 80)));
+p = await open("/");
+ok("7차 고르기 전에도 뺄 것, 물어볼 것, 비독성 목록이 보임", await p.evaluate(() => ["fall", "tilt", "stay"].every((g) => { const s = document.querySelector(`.groups:not([data-later]) .g-${g}`); return s.offsetParent && s.querySelectorAll("li").length > 0; })));
+await p.selectOption("#q", PAIN);
+ok("7차 약 목록은 동물을 고른 뒤에만", !(await shown(p, "#lists")));
+ok("7차 줄 끝에 점이 남거나 날짜가 끊기지 않음", await p.evaluate(() => document.querySelectorAll(".src").length > 8 && [...document.querySelectorAll(".src")].filter((e) => e.offsetParent).every((e) => !/·\s*$/.test(e.innerText) && [...e.querySelectorAll(".nb")].every((x) => x.getClientRects().length === 1))));
 
 console.log(`${n}개 중 ${n - bad}개 통과`);
 await b.close();

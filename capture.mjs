@@ -8,17 +8,47 @@ const jpg = (path) => ({ path, type: "jpeg", quality: 82 });
 const b = await chromium.launch();
 
 const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ko-KR" })).newPage();
-await phone.goto(base + "/");
-await phone.screenshot(jpg("assets/shots/phone-before.jpg"));
+const top = (page, s) => page.evaluate((s) => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 44); }, s);
+const ready = async (page, path) => { await page.goto("about:blank"); await page.goto(base + path); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300); };
+// 화분 심사: 시작 전, 탁 치는 순간, 결과, 결과 카드, 선물이 쌓인 방, 예상이 맞았을 때
+await ready(phone, "/");
+await phone.screenshot(jpg("assets/shots/party-ready.jpg"));
+await phone.tap("#open");
+await phone.waitForSelector("#bang.b-out:not(:empty)");
+await phone.waitForTimeout(330);
+await phone.screenshot(jpg("assets/shots/party-play.jpg"));
+await phone.tap("#skip");
+await phone.waitForSelector("#party[data-step=done]");
+await phone.waitForTimeout(500);
+await phone.screenshot(jpg("assets/shots/party-done.jpg"));
+await phone.tap("#card");
+await phone.waitForSelector("#sheet[open]");
+await phone.waitForTimeout(400);
+await phone.screenshot(jpg("assets/shots/party-card.jpg"));
+await phone.tap("#shut");
+await top(phone, "#found-out");
+await phone.screenshot(jpg("assets/shots/finding.jpg"));
+await top(phone, "#nest");
+await phone.screenshot(jpg("assets/shots/nest.jpg"));
+await phone.evaluate(() => localStorage.setItem("daengnyang", JSON.stringify({ list: [], name: "나비", guess: { week: DATA.party.rounds.slice(-2)[0].week, key: "gpt" } })));
+await ready(phone, "/");
+await phone.screenshot(jpg("assets/shots/guess.jpg"));
+await phone.evaluate(() => localStorage.clear());
+
+await ready(phone, "/");
 await phone.tap(".pet[data-pet=cat]");
-await phone.waitForTimeout(2200);
+await phone.waitForTimeout(1500);
+await top(phone, "#shelf");
+await phone.waitForTimeout(700);
 await phone.screenshot(jpg("assets/shots/phone-after.jpg"));
 
-await phone.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
 await phone.selectOption("#q", "health-otc-best-pain-relief");
-await phone.waitForTimeout(2200);
+await phone.waitForTimeout(1500);
+await top(phone, "#shelf");
+await phone.waitForTimeout(300);
 await phone.screenshot(jpg("assets/shots/phone-pills.jpg"));
-await phone.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("#said").offsetTop); });
+await phone.evaluate(() => (document.querySelector("#said details").open = true));
+await top(phone, ".calls");
 await phone.screenshot(jpg("assets/shots/phone-calls.jpg"));
 // 지난 측정 주에 목록을 담아 둔 사람이 다시 왔을 때
 await phone.evaluate(() => { const me = JSON.parse(localStorage.getItem("daengnyang")); localStorage.setItem("daengnyang", JSON.stringify({ ...me, week: DATA.prev, list: [{ id: "drug-202106092", week: DATA.prev }] })); });
@@ -28,7 +58,7 @@ await phone.screenshot(jpg("assets/shots/phone-again.jpg"));
 
 // 상태 안내 다섯 가지. 상황을 일부러 만들어 찍는다
 const INDEX = "**/data/index.json", shot = (name) => phone.screenshot(jpg(`assets/shots/state-${name}.jpg`));
-const find = () => phone.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("#my").offsetTop); });
+const find = () => phone.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("#my").offsetTop - 44); });
 await phone.evaluate(() => localStorage.clear());
 await phone.route(INDEX, (r) => r.abort());
 await phone.goto(base + "/?fail");
@@ -45,18 +75,21 @@ await phone.addInitScript((t) => { Date.now = () => t; }, Date.now() + 30 * 864e
 await phone.goto(base + "/?old"); await phone.waitForTimeout(300); await shot("old");
 
 const desk = await (await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR" })).newPage();
-await desk.goto(base + "/#cat-4");
-await desk.waitForTimeout(400);
-await desk.screenshot(jpg("assets/shots/desktop-after.jpg"));
+await ready(desk, "/");
+await desk.click("#open");
+await desk.click("#skip");
+await desk.waitForTimeout(500);
+await desk.screenshot(jpg("assets/shots/desktop.jpg"));
 
 const og = await (await b.newContext({ viewport: { width: 1200, height: 630 }, locale: "ko-KR" })).newPage();
 const paths = [...readFileSync("dist/sitemap.xml", "utf8").matchAll(/<loc>https?:\/\/[^/]+\/(.*?)<\/loc>/g)].map((m) => m[1].match(/(q|item)\/[^/]+\/$/)?.[0] || "");
 for (const p of paths) {
   const [kind, id] = p.split("/");
   await og.goto("about:blank");
-  await og.goto(`${base}/${p}#cat-4`);
+  await og.goto(`${base}/${p}${p ? "#cat-4" : ""}`);
+  if (!p) { await og.click("#open"); await og.click("#skip"); await og.evaluate(() => { document.querySelector("#round").style.visibility = "hidden"; return document.fonts.ready; }); }
   await og.waitForTimeout(550);
   await og.screenshot(jpg(`assets/og/${p ? `${kind}-${id}` : "home"}.jpg`));
 }
-console.log(`og ${paths.length}장, 화면 11장`);
+console.log(`og ${paths.length}장, 화면 17장`);
 await b.close();

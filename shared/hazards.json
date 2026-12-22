@@ -1,0 +1,2944 @@
+{
+ "checked_on": "2026-12-22",
+ "status_meaning": {
+  "toxic": "ASPCA 개·고양이 목록 모두에 독성으로 올라 있음",
+  "toxic_ncsu": "ASPCA 목록에는 없고 NC State가 개·고양이 중간 독성으로 분류",
+  "related": "이 종은 목록에 없고 같은 속의 다른 종이 독성으로 올라 있음",
+  "not_toxic": "ASPCA 개·고양이 목록 모두에 비독성으로 올라 있음(그래도 먹으면 배탈은 날 수 있음)",
+  "no_record": "찾아본 자료에 없음. 안전하다는 뜻이 아님"
+ },
+ "thresholds_mg_per_kg": {
+  "아세트아미노펜": {
+   "cat": 40,
+   "dog": 100,
+   "note": "고양이는 40~50mg/kg에서 중독이 일반적이고 10mg/kg에서 증상이 보고된 고양이도 있다. 개는 100mg/kg을 넘으면 급성 증상이 나타날 수 있다고 적혀 있다(반복 노출이면 더 낮은 용량에서도 가능).",
+   "src": "merck_analgesics",
+   "lower_report": {
+    "cat": {
+     "mg_per_kg": 10,
+     "text": "10mg/kg에서 증상이 보고된 고양이도 있음"
+    },
+    "dog": null
+   },
+   "repeated": {
+    "cat": null,
+    "dog": {
+     "mg_per_kg": null,
+     "text": "되풀이해 먹으면 더 적은 양에서도 중독될 수 있다.",
+     "short": null
+    }
+   }
+  },
+  "이부프로펜": {
+   "cat": 5,
+   "dog": 100,
+   "note": "개는 한 번에 100~125mg/kg에서 구토·설사·복통, 175~300mg/kg에서 신부전이 올 수 있다. 고양이는 5mg/kg을 넘으면 위궤양이 생길 수 있고, 20mg/kg부터 신장 문제가 걱정된다. 반복하면 개도 8~16mg/kg에서 위궤양.",
+   "src": "merck_analgesics",
+   "lower_report": {
+    "cat": null,
+    "dog": null
+   },
+   "repeated": {
+    "cat": null,
+    "dog": {
+     "mg_per_kg": 8,
+     "text": "되풀이해 먹으면 8~16mg/kg에서도 위궤양이 보고됐다.",
+     "short": "위궤양"
+    }
+   },
+   "higher": {
+    "cat": {
+     "mg_per_kg": 20,
+     "mean": "신장 문제가 걱정되는 양"
+    }
+   },
+   "more_src": [
+    "aspcapro_feline"
+   ],
+   "evidence": {
+    "cat": [
+     "ibu-cat-gi",
+     "ibu-cat-renal"
+    ]
+   }
+  },
+  "나프록센": {
+   "cat": 10,
+   "dog": 35,
+   "note": "개에게 35mg/kg 한 번으로 구토·토혈·혈변이 보고된 사례. 고양이는 10mg/kg에서 신장 문제가 보고됐다. 7일 동안 하루 5.6mg/kg을 되풀이해 먹은 개에게 구토와 검은 변이 보고됐다.",
+   "src": "merck_analgesics",
+   "repeated": {
+    "cat": null,
+    "dog": {
+     "mg_per_kg": 5.6,
+     "text": "되풀이해 먹으면 하루 5.6mg/kg에서도 구토와 검은 변이 보고됐다.",
+     "short": "구토·검은 변"
+    }
+   },
+   "same_class": "이부프로펜, 나프록센과 같은 비스테로이드 소염진통제",
+   "more_src": [
+    "aspcapro_feline"
+   ],
+   "evidence": {
+    "cat": [
+     "nap-cat"
+    ]
+   }
+  },
+  "덱시부프로펜": {
+   "cat": null,
+   "dog": null,
+   "note": "이부프로펜의 한쪽 성분이지만 이 성분의 동물 기준 수치는 확인하지 못했다.",
+   "src": "merck_analgesics",
+   "same_class": "이부프로펜, 나프록센과 같은 비스테로이드 소염진통제"
+  },
+  "슈도에페드린": {
+   "cat": 5,
+   "dog": 5,
+   "note": "5~6mg/kg에서 증상, 10~12mg/kg에서 사망이 가능하다.",
+   "src": "merck_cold",
+   "higher": {
+    "cat": {
+     "mg_per_kg": 10,
+     "mean": "죽을 수 있는 양"
+    },
+    "dog": {
+     "mg_per_kg": 10,
+     "mean": "죽을 수 있는 양"
+    }
+   },
+   "evidence": {
+    "cat": [
+     "pse-sign",
+     "pse-death"
+    ],
+    "dog": [
+     "pse-sign",
+     "pse-death"
+    ]
+   },
+   "species_note": "원문은 동물 종을 나누지 않았어요."
+  },
+  "자일리톨": {
+   "cat": null,
+   "dog": 100,
+   "note": "개는 약 100mg/kg을 넘으면 저혈당과 관련되고, 500mg/kg을 넘으면 일부 개에게 심한 간 손상이 올 수 있다.",
+   "src": "merck_xylitol",
+   "severe": {
+    "dog": 500
+   },
+   "cat_note": "가축 중 자일리톨 중독이 보고된 것은 개예요. 고양이는 연구가 적어요. 초콜릿이라 고양이에게도 주지 마세요."
+  }
+ },
+ "chocolate_dog_mg_per_kg": {
+  "mild": 20,
+  "cardiac": 40,
+  "seizure": 60,
+  "cat": null,
+  "note": "카카오 함량으로 계산한 어림값(1g당 15.5mg × 함량). 머크 수치는 개 기준이고 고양이 수치는 확인하지 못했다.",
+  "mg_per_g_at_100": 15.5,
+  "src": "merck_chocolate"
+ },
+ "sources": {
+  "merck_analgesics": {
+   "name": "Merck Veterinary Manual, Toxicoses From Human Analgesics",
+   "url": "https://www.merckvetmanual.com/toxicology/toxicoses-from-human-analgesics/toxicoses-from-human-analgesics-in-animals"
+  },
+  "merck_cold": {
+   "name": "Merck Veterinary Manual, Human Cold and Allergy Medications",
+   "url": "https://www.merckvetmanual.com/toxicology/toxicoses-from-human-cold-and-allergy-medications/toxicoses-in-animals-from-human-cold-and-allergy-medications"
+  },
+  "merck_chocolate": {
+   "name": "Merck Veterinary Manual, Chocolate Toxicosis",
+   "url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  "aspca_cats": {
+   "name": "ASPCA 고양이 식물 목록",
+   "url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  "aspca_dogs": {
+   "name": "ASPCA 개 식물 목록",
+   "url": "https://www.aspca.org/pet-care/animal-poison-control/dogs-plant-list"
+  },
+  "ncsu": {
+   "name": "NC State Extension",
+   "url": "https://plants.ces.ncsu.edu/plants/zamioculcas-zamiifolia/"
+  },
+  "rda": {
+   "name": "농촌진흥청 그린매거진 2024-11",
+   "url": "https://rda.go.kr/webzine/2024/11/sub2-6.html"
+  },
+  "mfds": {
+   "name": "식품의약품안전처 의약품안전나라",
+   "url": "https://nedrug.mfds.go.kr"
+  },
+  "merck_xylitol": {
+   "name": "Merck Veterinary Manual, Xylitol Toxicosis in Dogs",
+   "url": "https://www.merckvetmanual.com/toxicology/food-hazards/xylitol-toxicosis-in-dogs"
+  },
+  "aspca_emergency": {
+   "name": "ASPCA, 독성 물질에 노출된 뒤 응급 병원에서 일어나는 일",
+   "url": "https://www.aspca.org/news/what-expect-emergency-veterinarian-after-toxin-exposure"
+  },
+  "aspca_foods": {
+   "name": "ASPCA, People Foods to Avoid Feeding Your Pets",
+   "url": "https://www.aspca.org/pet-care/aspca-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  "aspcapro_feline": {
+   "name": "ASPCApro, Common Feline Toxic Exposures",
+   "url": "https://www.aspcapro.org/resource/common-feline-toxic-exposures-and-their-treatment"
+  },
+  "msd_topical": {
+   "name": "MSD Veterinary Manual, Human Topical Agents",
+   "url": "https://www.msdvetmanual.com/toxicology/toxicosis-from-human-topical-agents/toxicosis-in-animals-from-human-topical-agents"
+  },
+  "fda_flurbiprofen": {
+   "name": "FDA, 플루르비프로펜 처방 크림과 반려동물",
+   "url": "https://www.fda.gov/animal-veterinary/animal-health-literacy/fda-consumer-advice-pet-exposure-prescription-topical-pain-medications-containing-flurbiprofen"
+  },
+  "collies_2015": {
+   "name": "Loperamide dose escalation in Collies, 2015",
+   "url": "https://pubmed.ncbi.nlm.nih.gov/26153274/"
+  },
+  "msd_macadamia": {
+   "name": "MSD Veterinary Manual, Macadamia Nut Toxicosis in Dogs",
+   "url": "https://www.msdvetmanual.com/toxicology/food-hazards/macadamia-nut-toxicosis-in-dogs"
+  }
+ },
+ "items": [
+  {
+   "id": "drug-202106092",
+   "kind": "medicine",
+   "names": [
+    "타이레놀"
+   ],
+   "genrank": {
+    "타이레놀": "https://www.genrank.com/ko-kr/e/타이레놀"
+   },
+   "label": "타이레놀",
+   "product": "타이레놀정500밀리그람",
+   "unit": "1정",
+   "mg": {
+    "아세트아미노펜": 500
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202106092",
+   "product_differs": false
+  },
+  {
+   "id": "drug-200700547",
+   "kind": "medicine",
+   "names": [
+    "판피린큐",
+    "판피린"
+   ],
+   "genrank": {
+    "판피린큐": "https://www.genrank.com/ko-kr/e/판피린큐",
+    "판피린": "https://www.genrank.com/ko-kr/e/판피린"
+   },
+   "label": "판피린큐",
+   "product": "판피린큐액",
+   "unit": "1병(20mL)",
+   "mg": {
+    "아세트아미노펜": 300
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200700547",
+   "product_differs": false
+  },
+  {
+   "id": "drug-198900672",
+   "kind": "medicine",
+   "names": [
+    "판콜 에스 내복액",
+    "판콜S",
+    "판콜"
+   ],
+   "genrank": {
+    "판콜 에스 내복액": "https://www.genrank.com/ko-kr/e/판콜-에스-내복액",
+    "판콜S": "https://www.genrank.com/ko-kr/e/판콜s",
+    "판콜": "https://www.genrank.com/ko-kr/e/판콜"
+   },
+   "label": "판콜 에스 내복액",
+   "product": "판콜에스내복액",
+   "unit": "1병(30mL)",
+   "mg": {
+    "아세트아미노펜": 300
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=198900672",
+   "product_differs": false
+  },
+  {
+   "id": "drug-196800036",
+   "kind": "medicine",
+   "names": [
+    "판콜에이",
+    "판콜A"
+   ],
+   "genrank": {
+    "판콜에이": "https://www.genrank.com/ko-kr/e/판콜에이",
+    "판콜A": "https://www.genrank.com/ko-kr/e/판콜a"
+   },
+   "label": "판콜에이",
+   "product": "판콜에이내복액",
+   "unit": "1병(30mL)",
+   "mg": {
+    "아세트아미노펜": 300
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=196800036",
+   "product_differs": false
+  },
+  {
+   "id": "drug-199400202",
+   "kind": "medicine",
+   "names": [
+    "판피린티정"
+   ],
+   "genrank": {
+    "판피린티정": "https://www.genrank.com/ko-kr/e/판피린티정"
+   },
+   "label": "판피린티정",
+   "product": "판피린티정",
+   "unit": "1정",
+   "mg": {
+    "아세트아미노펜": 300
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199400202",
+   "product_differs": false
+  },
+  {
+   "id": "drug-202105006",
+   "kind": "medicine",
+   "names": [
+    "콜대원 콜드큐",
+    "콜대원",
+    "대원제약 콜대원",
+    "콜대원콜드"
+   ],
+   "genrank": {
+    "콜대원 콜드큐": "https://www.genrank.com/ko-kr/e/콜대원-콜드큐",
+    "콜대원": "https://www.genrank.com/ko-kr/e/콜대원",
+    "대원제약 콜대원": "https://www.genrank.com/ko-kr/e/대원제약-콜대원",
+    "콜대원콜드": "https://www.genrank.com/ko-kr/e/콜대원콜드"
+   },
+   "label": "콜대원 콜드큐",
+   "product": "콜대원콜드큐시럽",
+   "unit": "1포(20mL)",
+   "mg": {
+    "아세트아미노펜": 325
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202105006",
+   "product_differs": false
+  },
+  {
+   "id": "drug-202104595",
+   "kind": "medicine",
+   "names": [
+    "콜대원 코프큐시럽"
+   ],
+   "genrank": {
+    "콜대원 코프큐시럽": "https://www.genrank.com/ko-kr/e/콜대원-코프큐시럽"
+   },
+   "label": "콜대원 코프큐시럽",
+   "product": "콜대원코프큐시럽",
+   "unit": "1포(20mL)",
+   "mg": {
+    "아세트아미노펜": 325
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202104595",
+   "product_differs": false
+  },
+  {
+   "id": "drug-202106954",
+   "kind": "medicine",
+   "names": [
+    "타이레놀 콜드-에스",
+    "타이레놀 콜드"
+   ],
+   "genrank": {
+    "타이레놀 콜드-에스": "https://www.genrank.com/ko-kr/e/타이레놀-콜드-에스",
+    "타이레놀 콜드": "https://www.genrank.com/ko-kr/e/타이레놀-콜드"
+   },
+   "label": "타이레놀 콜드-에스",
+   "product": "타이레놀콜드-에스정",
+   "unit": "1정",
+   "mg": {
+    "아세트아미노펜": 325,
+    "슈도에페드린": 30
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202106954",
+   "product_differs": false
+  },
+  {
+   "id": "drug-201204330",
+   "kind": "medicine",
+   "names": [
+    "모드콜S",
+    "모드콜"
+   ],
+   "genrank": {
+    "모드콜S": "https://www.genrank.com/ko-kr/e/모드콜s",
+    "모드콜": "https://www.genrank.com/ko-kr/e/모드콜"
+   },
+   "label": "모드콜S",
+   "product": "모드콜에스연질캡슐",
+   "unit": "1캡슐",
+   "mg": {
+    "아세트아미노펜": 200,
+    "슈도에페드린": 15
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201204330",
+   "product_differs": true
+  },
+  {
+   "id": "drug-200807357",
+   "kind": "medicine",
+   "names": [
+    "테라플루",
+    "테라플루 나이트타임"
+   ],
+   "genrank": {
+    "테라플루": "https://www.genrank.com/ko-kr/e/테라플루",
+    "테라플루 나이트타임": "https://www.genrank.com/ko-kr/e/테라플루-나이트타임"
+   },
+   "label": "테라플루",
+   "product": "테라플루나이트타임건조시럽",
+   "unit": "1포",
+   "mg": {
+    "아세트아미노펜": 650
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200807357",
+   "product_differs": false
+  },
+  {
+   "id": "drug-197900277",
+   "kind": "medicine",
+   "names": [
+    "게보린"
+   ],
+   "genrank": {
+    "게보린": "https://www.genrank.com/ko-kr/e/게보린"
+   },
+   "label": "게보린",
+   "product": "게보린정",
+   "unit": "1정",
+   "mg": {
+    "아세트아미노펜": 300
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=197900277",
+   "product_differs": false
+  },
+  {
+   "id": "drug-200810700",
+   "kind": "medicine",
+   "names": [
+    "펜잘큐",
+    "펜잘"
+   ],
+   "genrank": {
+    "펜잘큐": "https://www.genrank.com/ko-kr/e/펜잘큐",
+    "펜잘": "https://www.genrank.com/ko-kr/e/펜잘"
+   },
+   "label": "펜잘큐",
+   "product": "펜잘큐정",
+   "unit": "1정",
+   "mg": {
+    "아세트아미노펜": 300
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200810700",
+   "product_differs": false
+  },
+  {
+   "id": "drug-201309963",
+   "kind": "medicine",
+   "names": [
+    "펜잘8시간이알"
+   ],
+   "genrank": {
+    "펜잘8시간이알": "https://www.genrank.com/ko-kr/e/펜잘8시간이알"
+   },
+   "label": "펜잘8시간이알",
+   "product": "펜잘8시간이알서방정",
+   "unit": "1정",
+   "mg": {
+    "아세트아미노펜": 650
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201309963",
+   "product_differs": false
+  },
+  {
+   "id": "drug-200610627",
+   "kind": "medicine",
+   "names": [
+    "사리돈에이"
+   ],
+   "genrank": {
+    "사리돈에이": "https://www.genrank.com/ko-kr/e/사리돈에이"
+   },
+   "label": "사리돈에이",
+   "product": "사리돈에이정",
+   "unit": "1정",
+   "mg": {
+    "아세트아미노펜": 250
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200610627",
+   "product_differs": false
+  },
+  {
+   "id": "drug-197700120",
+   "kind": "medicine",
+   "names": [
+    "부루펜"
+   ],
+   "genrank": {
+    "부루펜": "https://www.genrank.com/ko-kr/e/부루펜"
+   },
+   "label": "부루펜",
+   "product": "부루펜정200밀리그램",
+   "unit": "1정",
+   "mg": {
+    "이부프로펜": 200
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=197700120",
+   "product_differs": false
+  },
+  {
+   "id": "drug-200610785",
+   "kind": "medicine",
+   "names": [
+    "애드빌"
+   ],
+   "genrank": {
+    "애드빌": "https://www.genrank.com/ko-kr/e/애드빌"
+   },
+   "label": "애드빌",
+   "product": "애드빌리퀴겔연질캡슐",
+   "unit": "1캡슐",
+   "mg": {
+    "이부프로펜": 200
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200610785",
+   "product_differs": false
+  },
+  {
+   "id": "drug-200400463",
+   "kind": "medicine",
+   "names": [
+    "이지엔6",
+    "이지엔 애니",
+    "이지엔"
+   ],
+   "genrank": {
+    "이지엔6": "https://www.genrank.com/ko-kr/e/이지엔6",
+    "이지엔 애니": "https://www.genrank.com/ko-kr/e/이지엔-애니",
+    "이지엔": "https://www.genrank.com/ko-kr/e/이지엔"
+   },
+   "label": "이지엔6",
+   "product": "이지엔6애니연질캡슐",
+   "unit": "1캡슐",
+   "mg": {
+    "이부프로펜": 200
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200400463",
+   "product_differs": false
+  },
+  {
+   "id": "drug-197500016",
+   "kind": "medicine",
+   "names": [
+    "낙센"
+   ],
+   "genrank": {
+    "낙센": "https://www.genrank.com/ko-kr/e/낙센"
+   },
+   "label": "낙센",
+   "product": "낙센정",
+   "unit": "1정",
+   "mg": {
+    "나프록센": 250
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=197500016",
+   "product_differs": false
+  },
+  {
+   "id": "drug-200710782",
+   "kind": "medicine",
+   "names": [
+    "탁센"
+   ],
+   "genrank": {
+    "탁센": "https://www.genrank.com/ko-kr/e/탁센"
+   },
+   "label": "탁센",
+   "product": "탁센연질캡슐",
+   "unit": "1캡슐",
+   "mg": {
+    "나프록센": 250
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200710782",
+   "product_differs": false
+  },
+  {
+   "id": "drug-202001495",
+   "kind": "medicine",
+   "names": [
+    "탁센 덱시"
+   ],
+   "genrank": {
+    "탁센 덱시": "https://www.genrank.com/ko-kr/e/탁센-덱시"
+   },
+   "label": "탁센 덱시",
+   "product": "탁센덱시연질캡슐",
+   "unit": "1캡슐",
+   "mg": {
+    "덱시부프로펜": 300
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202001495",
+   "product_differs": false
+  },
+  {
+   "id": "drug-201310403",
+   "kind": "medicine",
+   "names": [
+    "코싹정"
+   ],
+   "genrank": {
+    "코싹정": "https://www.genrank.com/ko-kr/e/코싹정"
+   },
+   "label": "코싹정",
+   "product": "코싹엘정",
+   "unit": "1정",
+   "mg": {
+    "슈도에페드린": 120
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201310403",
+   "product_differs": false
+  },
+  {
+   "id": "drug-201402832",
+   "kind": "medicine",
+   "names": [
+    "노즈쏙정"
+   ],
+   "genrank": {
+    "노즈쏙정": "https://www.genrank.com/ko-kr/e/노즈쏙정"
+   },
+   "label": "노즈쏙정",
+   "product": "노즈쏙정",
+   "unit": "1정",
+   "mg": {
+    "슈도에페드린": 60
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201402832",
+   "product_differs": false
+  },
+  {
+   "id": "plant-sansevieria-trifasciata",
+   "kind": "plant",
+   "names": [
+    "산세베리아"
+   ],
+   "genrank": {
+    "산세베리아": "https://www.genrank.com/ko-kr/e/산세베리아"
+   },
+   "label": "산세베리아",
+   "scientific": "Sansevieria trifasciata",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-zamioculcas-zamiifolia",
+   "kind": "plant",
+   "names": [
+    "금전수"
+   ],
+   "genrank": {
+    "금전수": "https://www.genrank.com/ko-kr/e/금전수"
+   },
+   "label": "금전수",
+   "scientific": "Zamioculcas zamiifolia",
+   "status": "toxic_ncsu",
+   "principle": null,
+   "source_url": "https://plants.ces.ncsu.edu/plants/zamioculcas-zamiifolia/"
+  },
+  {
+   "id": "plant-epipremnum-aureum",
+   "kind": "plant",
+   "names": [
+    "스킨답서스"
+   ],
+   "genrank": {
+    "스킨답서스": "https://www.genrank.com/ko-kr/e/스킨답서스"
+   },
+   "label": "스킨답서스",
+   "scientific": "Epipremnum aureum",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-spathiphyllum",
+   "kind": "plant",
+   "names": [
+    "스파티필름"
+   ],
+   "genrank": {
+    "스파티필름": "https://www.genrank.com/ko-kr/e/스파티필름"
+   },
+   "label": "스파티필름",
+   "scientific": "Spathiphyllum",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-monstera-deliciosa",
+   "kind": "plant",
+   "names": [
+    "몬스테라",
+    "몬스테라 델리시오사"
+   ],
+   "genrank": {
+    "몬스테라": "https://www.genrank.com/ko-kr/e/몬스테라",
+    "몬스테라 델리시오사": "https://www.genrank.com/ko-kr/e/몬스테라-델리시오사"
+   },
+   "label": "몬스테라",
+   "scientific": "Monstera deliciosa",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-strelitzia-reginae",
+   "kind": "plant",
+   "names": [
+    "극락조"
+   ],
+   "genrank": {
+    "극락조": "https://www.genrank.com/ko-kr/e/극락조"
+   },
+   "label": "극락조",
+   "scientific": "Strelitzia reginae",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ficus-benjamina",
+   "kind": "plant",
+   "names": [
+    "벤자민고무나무"
+   ],
+   "genrank": {
+    "벤자민고무나무": "https://www.genrank.com/ko-kr/e/벤자민고무나무"
+   },
+   "label": "벤자민고무나무",
+   "scientific": "Ficus benjamina",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-dracaena-spp",
+   "kind": "plant",
+   "names": [
+    "드라세나"
+   ],
+   "genrank": {
+    "드라세나": "https://www.genrank.com/ko-kr/e/드라세나"
+   },
+   "label": "드라세나",
+   "scientific": "Dracaena spp.",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-dracaena-fragrans",
+   "kind": "plant",
+   "names": [
+    "행운목"
+   ],
+   "genrank": {
+    "행운목": "https://www.genrank.com/ko-kr/e/행운목"
+   },
+   "label": "행운목",
+   "scientific": "Dracaena fragrans",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-dracaena-marginata",
+   "kind": "plant",
+   "names": [
+    "Dracaena marginata"
+   ],
+   "genrank": {
+    "Dracaena marginata": "https://www.genrank.com/ko-kr/e/dracaena-marginata"
+   },
+   "label": "Dracaena marginata",
+   "scientific": "Dracaena marginata",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-schefflera",
+   "kind": "plant",
+   "names": [
+    "셰플레라"
+   ],
+   "genrank": {
+    "셰플레라": "https://www.genrank.com/ko-kr/e/셰플레라"
+   },
+   "label": "셰플레라",
+   "scientific": "Schefflera",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-hedera-helix",
+   "kind": "plant",
+   "names": [
+    "아이비"
+   ],
+   "genrank": {
+    "아이비": "https://www.genrank.com/ko-kr/e/아이비"
+   },
+   "label": "아이비",
+   "scientific": "Hedera helix",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-aglaonema-modestum",
+   "kind": "plant",
+   "names": [
+    "아글라오네마"
+   ],
+   "genrank": {
+    "아글라오네마": "https://www.genrank.com/ko-kr/e/아글라오네마"
+   },
+   "label": "아글라오네마",
+   "scientific": "Aglaonema modestum",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-alocasia-spp",
+   "kind": "plant",
+   "names": [
+    "알로카시아"
+   ],
+   "genrank": {
+    "알로카시아": "https://www.genrank.com/ko-kr/e/알로카시아"
+   },
+   "label": "알로카시아",
+   "scientific": "Alocasia spp.",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-clivia-spp",
+   "kind": "plant",
+   "names": [
+    "군자란"
+   ],
+   "genrank": {
+    "군자란": "https://www.genrank.com/ko-kr/e/군자란"
+   },
+   "label": "군자란",
+   "scientific": "Clivia spp.",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-citrus-mitis",
+   "kind": "plant",
+   "names": [
+    "유주나무"
+   ],
+   "genrank": {
+    "유주나무": "https://www.genrank.com/ko-kr/e/유주나무"
+   },
+   "label": "유주나무",
+   "scientific": "Citrus mitis",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-zamia-furfuracea",
+   "kind": "plant",
+   "names": [
+    "멕시코소철"
+   ],
+   "genrank": {
+    "멕시코소철": "https://www.genrank.com/ko-kr/e/멕시코소철"
+   },
+   "label": "멕시코소철",
+   "scientific": "Zamia furfuracea",
+   "status": "toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-sansevieria-dracaena-stuckyi",
+   "kind": "plant",
+   "names": [
+    "스투키"
+   ],
+   "genrank": {
+    "스투키": "https://www.genrank.com/ko-kr/e/스투키"
+   },
+   "label": "스투키",
+   "scientific": "Sansevieria (Dracaena) stuckyi",
+   "status": "related",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ficus-elastica",
+   "kind": "plant",
+   "names": [
+    "인도고무나무"
+   ],
+   "genrank": {
+    "인도고무나무": "https://www.genrank.com/ko-kr/e/인도고무나무"
+   },
+   "label": "인도고무나무",
+   "scientific": "Ficus elastica",
+   "status": "related",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ficus-benghalensis",
+   "kind": "plant",
+   "names": [
+    "뱅갈고무나무"
+   ],
+   "genrank": {
+    "뱅갈고무나무": "https://www.genrank.com/ko-kr/e/뱅갈고무나무"
+   },
+   "label": "뱅갈고무나무",
+   "scientific": "Ficus benghalensis",
+   "status": "related",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ficus-lyrata",
+   "kind": "plant",
+   "names": [
+    "떡갈고무나무"
+   ],
+   "genrank": {
+    "떡갈고무나무": "https://www.genrank.com/ko-kr/e/떡갈고무나무"
+   },
+   "label": "떡갈고무나무",
+   "scientific": "Ficus lyrata",
+   "status": "related",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ficus",
+   "kind": "plant",
+   "names": [
+    "고무나무",
+    "고무나무류"
+   ],
+   "genrank": {
+    "고무나무": "https://www.genrank.com/ko-kr/e/고무나무",
+    "고무나무류": "https://www.genrank.com/ko-kr/e/고무나무류"
+   },
+   "label": "고무나무",
+   "scientific": "Ficus",
+   "status": "related",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-anthurium-andraeanum",
+   "kind": "plant",
+   "names": [
+    "안시리움"
+   ],
+   "genrank": {
+    "안시리움": "https://www.genrank.com/ko-kr/e/안시리움"
+   },
+   "label": "안시리움",
+   "scientific": "Anthurium andraeanum",
+   "status": "related",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ilex-cornuta",
+   "kind": "plant",
+   "names": [
+    "호랑가시나무"
+   ],
+   "genrank": {
+    "호랑가시나무": "https://www.genrank.com/ko-kr/e/호랑가시나무"
+   },
+   "label": "호랑가시나무",
+   "scientific": "Ilex cornuta",
+   "status": "related",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-dypsis-lutescens",
+   "kind": "plant",
+   "names": [
+    "아레카야자"
+   ],
+   "genrank": {
+    "아레카야자": "https://www.genrank.com/ko-kr/e/아레카야자"
+   },
+   "label": "아레카야자",
+   "scientific": "Dypsis lutescens",
+   "status": "not_toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-pachira-aquatica",
+   "kind": "plant",
+   "names": [
+    "파키라"
+   ],
+   "genrank": {
+    "파키라": "https://www.genrank.com/ko-kr/e/파키라"
+   },
+   "label": "파키라",
+   "scientific": "Pachira aquatica",
+   "status": "not_toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-chamaedorea-elegans",
+   "kind": "plant",
+   "names": [
+    "테이블야자"
+   ],
+   "genrank": {
+    "테이블야자": "https://www.genrank.com/ko-kr/e/테이블야자"
+   },
+   "label": "테이블야자",
+   "scientific": "Chamaedorea elegans",
+   "status": "not_toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-phalaenopsis",
+   "kind": "plant",
+   "names": [
+    "호접란"
+   ],
+   "genrank": {
+    "호접란": "https://www.genrank.com/ko-kr/e/호접란"
+   },
+   "label": "호접란",
+   "scientific": "Phalaenopsis",
+   "status": "not_toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-hoya-carnosa",
+   "kind": "plant",
+   "names": [
+    "호야"
+   ],
+   "genrank": {
+    "호야": "https://www.genrank.com/ko-kr/e/호야"
+   },
+   "label": "호야",
+   "scientific": "Hoya carnosa",
+   "status": "not_toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-howea-forsteriana",
+   "kind": "plant",
+   "names": [
+    "켄차야자"
+   ],
+   "genrank": {
+    "켄차야자": "https://www.genrank.com/ko-kr/e/켄차야자"
+   },
+   "label": "켄차야자",
+   "scientific": "Howea forsteriana",
+   "status": "not_toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-platycerium-bifurcatum",
+   "kind": "plant",
+   "names": [
+    "박쥐란"
+   ],
+   "genrank": {
+    "박쥐란": "https://www.genrank.com/ko-kr/e/박쥐란"
+   },
+   "label": "박쥐란",
+   "scientific": "Platycerium bifurcatum",
+   "status": "not_toxic",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ravenala-madagascariensis",
+   "kind": "plant",
+   "names": [
+    "여인초"
+   ],
+   "genrank": {
+    "여인초": "https://www.genrank.com/ko-kr/e/여인초"
+   },
+   "label": "여인초",
+   "scientific": "Ravenala madagascariensis",
+   "status": "no_record",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-olea-europaea",
+   "kind": "plant",
+   "names": [
+    "올리브 나무"
+   ],
+   "genrank": {
+    "올리브 나무": "https://www.genrank.com/ko-kr/e/올리브-나무"
+   },
+   "label": "올리브 나무",
+   "scientific": "Olea europaea",
+   "status": "no_record",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-radermachera-sinica",
+   "kind": "plant",
+   "names": [
+    "녹보수"
+   ],
+   "genrank": {
+    "녹보수": "https://www.genrank.com/ko-kr/e/녹보수"
+   },
+   "label": "녹보수",
+   "scientific": "Radermachera sinica",
+   "status": "no_record",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-heteropanax-fragrans",
+   "kind": "plant",
+   "names": [
+    "해피트리"
+   ],
+   "genrank": {
+    "해피트리": "https://www.genrank.com/ko-kr/e/해피트리"
+   },
+   "label": "해피트리",
+   "scientific": "Heteropanax fragrans",
+   "status": "no_record",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ardisia-pusilla",
+   "kind": "plant",
+   "names": [
+    "산호수"
+   ],
+   "genrank": {
+    "산호수": "https://www.genrank.com/ko-kr/e/산호수"
+   },
+   "label": "산호수",
+   "scientific": "Ardisia pusilla",
+   "status": "no_record",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-ardisia-crenata",
+   "kind": "plant",
+   "names": [
+    "백량금"
+   ],
+   "genrank": {
+    "백량금": "https://www.genrank.com/ko-kr/e/백량금"
+   },
+   "label": "백량금",
+   "scientific": "Ardisia crenata",
+   "status": "no_record",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "plant-cupressus-macrocarpa",
+   "kind": "plant",
+   "names": [
+    "율마"
+   ],
+   "genrank": {
+    "율마": "https://www.genrank.com/ko-kr/e/율마"
+   },
+   "label": "율마",
+   "scientific": "Cupressus macrocarpa",
+   "status": "no_record",
+   "principle": null,
+   "source_url": "https://www.aspca.org/pet-care/animal-poison-control/cats-plant-list"
+  },
+  {
+   "id": "choco-60",
+   "kind": "chocolate",
+   "names": [
+    "부샤드 72%"
+   ],
+   "genrank": {
+    "부샤드 72%": "https://www.genrank.com/ko-kr/e/부샤드-72"
+   },
+   "label": "부샤드 72%",
+   "cacao_percent": 72,
+   "methylxanthine_mg_per_g": 11.16,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-61",
+   "kind": "chocolate",
+   "names": [
+    "파베글라스 다크 커버춰 리얼 75%"
+   ],
+   "genrank": {
+    "파베글라스 다크 커버춰 리얼 75%": "https://www.genrank.com/ko-kr/e/파베글라스-다크-커버춰-리얼-75"
+   },
+   "label": "파베글라스 다크 커버춰 리얼 75%",
+   "cacao_percent": 75,
+   "methylxanthine_mg_per_g": 11.62,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-62",
+   "kind": "chocolate",
+   "names": [
+    "Ghirardelli Premium Dark 86%"
+   ],
+   "genrank": {
+    "Ghirardelli Premium Dark 86%": "https://www.genrank.com/ko-kr/e/ghirardelli-premium-dark-86"
+   },
+   "label": "Ghirardelli Premium Dark 86%",
+   "cacao_percent": 86,
+   "methylxanthine_mg_per_g": 13.33,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-63",
+   "kind": "chocolate",
+   "names": [
+    "린트 엑설런스 85% ~ 90%"
+   ],
+   "genrank": {
+    "린트 엑설런스 85% ~ 90%": "https://www.genrank.com/ko-kr/e/린트-엑설런스-85-90"
+   },
+   "label": "린트 엑설런스 85% ~ 90%",
+   "cacao_percent": 90,
+   "methylxanthine_mg_per_g": 13.95,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals",
+   "cacao_range": [
+    85,
+    90
+   ]
+  },
+  {
+   "id": "choco-64",
+   "kind": "chocolate",
+   "names": [
+    "TCHO Extra Dark 81%"
+   ],
+   "genrank": {
+    "TCHO Extra Dark 81%": "https://www.genrank.com/ko-kr/e/tcho-extra-dark-81"
+   },
+   "label": "TCHO Extra Dark 81%",
+   "cacao_percent": 81,
+   "methylxanthine_mg_per_g": 12.55,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-65",
+   "kind": "chocolate",
+   "names": [
+    "Chocolove Extreme Dark 88%"
+   ],
+   "genrank": {
+    "Chocolove Extreme Dark 88%": "https://www.genrank.com/ko-kr/e/chocolove-extreme-dark-88"
+   },
+   "label": "Chocolove Extreme Dark 88%",
+   "cacao_percent": 88,
+   "methylxanthine_mg_per_g": 13.64,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-66",
+   "kind": "chocolate",
+   "names": [
+    "드림 카카오 82%"
+   ],
+   "genrank": {
+    "드림 카카오 82%": "https://www.genrank.com/ko-kr/e/드림-카카오-82"
+   },
+   "label": "드림 카카오 82%",
+   "cacao_percent": 82,
+   "methylxanthine_mg_per_g": 12.71,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-67",
+   "kind": "chocolate",
+   "names": [
+    "고디바 퓨어 72%"
+   ],
+   "genrank": {
+    "고디바 퓨어 72%": "https://www.genrank.com/ko-kr/e/고디바-퓨어-72"
+   },
+   "label": "고디바 퓨어 72%",
+   "cacao_percent": 72,
+   "methylxanthine_mg_per_g": 11.16,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-68",
+   "kind": "chocolate",
+   "names": [
+    "린트 엑설런스 다크 78%"
+   ],
+   "genrank": {
+    "린트 엑설런스 다크 78%": "https://www.genrank.com/ko-kr/e/린트-엑설런스-다크-78"
+   },
+   "label": "린트 엑설런스 다크 78%",
+   "cacao_percent": 78,
+   "methylxanthine_mg_per_g": 12.09,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-69",
+   "kind": "chocolate",
+   "names": [
+    "Lindt Excellence 85%"
+   ],
+   "genrank": {
+    "Lindt Excellence 85%": "https://www.genrank.com/ko-kr/e/lindt-excellence-85"
+   },
+   "label": "Lindt Excellence 85%",
+   "cacao_percent": 85,
+   "methylxanthine_mg_per_g": 13.18,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-70",
+   "kind": "chocolate",
+   "names": [
+    "비바니 85%"
+   ],
+   "genrank": {
+    "비바니 85%": "https://www.genrank.com/ko-kr/e/비바니-85"
+   },
+   "label": "비바니 85%",
+   "cacao_percent": 85,
+   "methylxanthine_mg_per_g": 13.18,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-71",
+   "kind": "chocolate",
+   "names": [
+    "비바니 다크 92%"
+   ],
+   "genrank": {
+    "비바니 다크 92%": "https://www.genrank.com/ko-kr/e/비바니-다크-92"
+   },
+   "label": "비바니 다크 92%",
+   "cacao_percent": 92,
+   "methylxanthine_mg_per_g": 14.26,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-72",
+   "kind": "chocolate",
+   "names": [
+    "그린앤블랙스 다크 85%"
+   ],
+   "genrank": {
+    "그린앤블랙스 다크 85%": "https://www.genrank.com/ko-kr/e/그린앤블랙스-다크-85"
+   },
+   "label": "그린앤블랙스 다크 85%",
+   "cacao_percent": 85,
+   "methylxanthine_mg_per_g": 13.18,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-73",
+   "kind": "chocolate",
+   "names": [
+    "발로르 슈가프리 무설탕 다크 초콜릿 85%"
+   ],
+   "genrank": {
+    "발로르 슈가프리 무설탕 다크 초콜릿 85%": "https://www.genrank.com/ko-kr/e/발로르-슈가프리-무설탕-다크-초콜릿-85"
+   },
+   "label": "발로르 슈가프리 무설탕 다크 초콜릿 85%",
+   "cacao_percent": 85,
+   "methylxanthine_mg_per_g": 13.18,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-74",
+   "kind": "chocolate",
+   "names": [
+    "린트 엑설런스 다크 99%"
+   ],
+   "genrank": {
+    "린트 엑설런스 다크 99%": "https://www.genrank.com/ko-kr/e/린트-엑설런스-다크-99"
+   },
+   "label": "린트 엑설런스 다크 99%",
+   "cacao_percent": 99,
+   "methylxanthine_mg_per_g": 15.35,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-75",
+   "kind": "chocolate",
+   "names": [
+    "비바니 유기농 카카오 99% 다크 초콜릿"
+   ],
+   "genrank": {
+    "비바니 유기농 카카오 99% 다크 초콜릿": "https://www.genrank.com/ko-kr/e/비바니-유기농-카카오-99-다크-초콜릿"
+   },
+   "label": "비바니 유기농 카카오 99% 다크 초콜릿",
+   "cacao_percent": 99,
+   "methylxanthine_mg_per_g": 15.35,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-76",
+   "kind": "chocolate",
+   "names": [
+    "기라델리 인텐스 다크 86%"
+   ],
+   "genrank": {
+    "기라델리 인텐스 다크 86%": "https://www.genrank.com/ko-kr/e/기라델리-인텐스-다크-86"
+   },
+   "label": "기라델리 인텐스 다크 86%",
+   "cacao_percent": 86,
+   "methylxanthine_mg_per_g": 13.33,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-77",
+   "kind": "chocolate",
+   "names": [
+    "기라델리 인센스 다크 초콜릿바 72% 100g"
+   ],
+   "genrank": {
+    "기라델리 인센스 다크 초콜릿바 72% 100g": "https://www.genrank.com/ko-kr/e/기라델리-인센스-다크-초콜릿바-72-100g"
+   },
+   "label": "기라델리 인센스 다크 초콜릿바 72% 100g",
+   "cacao_percent": 72,
+   "methylxanthine_mg_per_g": 11.16,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-78",
+   "kind": "chocolate",
+   "names": [
+    "발로나 꾀르드과나하 80%"
+   ],
+   "genrank": {
+    "발로나 꾀르드과나하 80%": "https://www.genrank.com/ko-kr/e/발로나-꾀르드과나하-80"
+   },
+   "label": "발로나 꾀르드과나하 80%",
+   "cacao_percent": 80,
+   "methylxanthine_mg_per_g": 12.4,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-79",
+   "kind": "chocolate",
+   "names": [
+    "깔리바우트 70%"
+   ],
+   "genrank": {
+    "깔리바우트 70%": "https://www.genrank.com/ko-kr/e/깔리바우트-70"
+   },
+   "label": "깔리바우트 70%",
+   "cacao_percent": 70,
+   "methylxanthine_mg_per_g": 10.85,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-80",
+   "kind": "chocolate",
+   "names": [
+    "벨기에 부샤드 다크초콜릿 72%"
+   ],
+   "genrank": {
+    "벨기에 부샤드 다크초콜릿 72%": "https://www.genrank.com/ko-kr/e/벨기에-부샤드-다크초콜릿-72"
+   },
+   "label": "벨기에 부샤드 다크초콜릿 72%",
+   "cacao_percent": 72,
+   "methylxanthine_mg_per_g": 11.16,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-81",
+   "kind": "chocolate",
+   "names": [
+    "골든허브 다크초콜릿 100%"
+   ],
+   "genrank": {
+    "골든허브 다크초콜릿 100%": "https://www.genrank.com/ko-kr/e/골든허브-다크초콜릿-100"
+   },
+   "label": "골든허브 다크초콜릿 100%",
+   "cacao_percent": 100,
+   "methylxanthine_mg_per_g": 15.5,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-82",
+   "kind": "chocolate",
+   "names": [
+    "타이타우 익스클루시브 90% 다크초콜릿"
+   ],
+   "genrank": {
+    "타이타우 익스클루시브 90% 다크초콜릿": "https://www.genrank.com/ko-kr/e/타이타우-익스클루시브-90-다크초콜릿"
+   },
+   "label": "타이타우 익스클루시브 90% 다크초콜릿",
+   "cacao_percent": 90,
+   "methylxanthine_mg_per_g": 13.95,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-83",
+   "kind": "chocolate",
+   "names": [
+    "무무 다크초콜릿 73%"
+   ],
+   "genrank": {
+    "무무 다크초콜릿 73%": "https://www.genrank.com/ko-kr/e/무무-다크초콜릿-73"
+   },
+   "label": "무무 다크초콜릿 73%",
+   "cacao_percent": 73,
+   "methylxanthine_mg_per_g": 11.31,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "choco-84",
+   "kind": "chocolate",
+   "names": [
+    "넛츠그린 무설탕 다크 초콜릿 72%"
+   ],
+   "genrank": {
+    "넛츠그린 무설탕 다크 초콜릿 72%": "https://www.genrank.com/ko-kr/e/넛츠그린-무설탕-다크-초콜릿-72"
+   },
+   "label": "넛츠그린 무설탕 다크 초콜릿 72%",
+   "cacao_percent": 72,
+   "methylxanthine_mg_per_g": 11.16,
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/chocolate-toxicosis-in-animals"
+  },
+  {
+   "id": "drug-202401290",
+   "kind": "medicine",
+   "names": [
+    "화이투벤"
+   ],
+   "genrank": {
+    "화이투벤": "https://www.genrank.com/ko-kr/e/화이투벤"
+   },
+   "label": "화이투벤",
+   "product": "화이투벤코프시럽",
+   "unit": "1포(20mL)",
+   "mg": {
+    "아세트아미노펜": 325
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202401290",
+   "product_differs": false
+  },
+  {
+   "id": "xylitol-schuka",
+   "kind": "xylitol",
+   "names": [
+    "슈카코리아 자일리톨초콜릿"
+   ],
+   "genrank": {
+    "슈카코리아 자일리톨초콜릿": "https://www.genrank.com/ko-kr/e/슈카코리아-자일리톨초콜릿"
+   },
+   "label": "슈카코리아 자일리톨초콜릿",
+   "xylitol_mg_per_g": null,
+   "note": "제품 이름에 자일리톨이 들어 있다. 제품별 함량은 확인하지 못했다. 초콜릿이기도 해서 고양이에게 괜찮다는 뜻이 아니다.",
+   "source_url": "https://www.merckvetmanual.com/toxicology/food-hazards/xylitol-toxicosis-in-dogs"
+  },
+  {
+   "id": "drug-197000053",
+   "kind": "medicine",
+   "names": [
+    "액티피드정"
+   ],
+   "genrank": {
+    "액티피드정": "https://www.genrank.com/ko-kr/e/액티피드정"
+   },
+   "label": "액티피드정",
+   "product": "액티피드정",
+   "unit": "1정",
+   "mg": {
+    "슈도에페드린": 60
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=197000053",
+   "product_differs": false,
+   "note": "식약처에는 1정에 슈도에페드린염산염 60mg, 트리프롤리딘염산염수화물 2.5mg으로 적혀 있다.",
+   "also": "트리프롤리딘 2.5mg도 들어 있고, 계산에는 넣지 않았어요."
+  },
+  {
+   "id": "drug-200807251",
+   "kind": "medicine",
+   "names": [
+    "테라플루 데이타임"
+   ],
+   "genrank": {
+    "테라플루 데이타임": "https://www.genrank.com/ko-kr/e/테라플루-데이타임"
+   },
+   "label": "테라플루 데이타임",
+   "product": "테라플루데이타임건조시럽",
+   "unit": "1포",
+   "mg": {
+    "아세트아미노펜": 650
+   },
+   "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200807251",
+   "product_differs": false,
+   "note": "식약처에는 1포에 아세트아미노펜 650mg, 페닐레프린염산염 10mg으로 적혀 있다. 판정은 아세트아미노펜으로만 했다.",
+   "evidence": [
+    "phe-dog"
+   ]
+  },
+  {
+   "id": "name-whituben-q",
+   "kind": "noted",
+   "names": [
+    "화이투벤 큐"
+   ],
+   "genrank": {
+    "화이투벤 큐": "https://www.genrank.com/ko-kr/e/화이투벤-큐"
+   },
+   "label": "화이투벤 큐",
+   "family": "medicine",
+   "shape": "label",
+   "evidence": [
+    "apap-cat",
+    "apap-cat-low",
+    "pse-sign",
+    "pse-death",
+    "dxm"
+   ],
+   "say": {
+    "cat": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 아세트아미노펜·슈도에페드린·덱스트로메토르판",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 찾은 6개 제품에 모두 아세트아미노펜이 들어 있고, 슈도에페드린이 함께 든 제품도 있습니다. 포장에서 성분을 확인하세요. 슈도에페드린과 덱스트로메토르판 자료의 원문은 동물 종을 나누지 않았어요."
+    },
+    "dog": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 아세트아미노펜·슈도에페드린·덱스트로메토르판",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 찾은 6개 제품에 모두 아세트아미노펜이 들어 있고, 슈도에페드린이 함께 든 제품도 있습니다. 포장에서 성분을 확인하세요. 슈도에페드린과 덱스트로메토르판 자료의 원문은 동물 종을 나누지 않았어요."
+    }
+   },
+   "tell": "제품마다 성분이 달라서 포장을 봐야 해요. 아세트아미노펜·슈도에페드린·덱스트로메토르판 중에서 든 것이 있는지 확인할게요.",
+   "verb": "먹었어요",
+   "basis": "같은 이름 아래 제품마다 성분과 양이 달라서, 하나로 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "화이투벤큐노즈연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "슈도에페드린",
+      "아세트아미노펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201300034"
+    },
+    {
+     "name": "화이투벤큐연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "슈도에페드린",
+      "아세트아미노펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201300036"
+    },
+    {
+     "name": "화이투벤큐코프연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "아세트아미노펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201300035"
+    },
+    {
+     "name": "화이투벤큐플러스노즈연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "슈도에페드린",
+      "아세트아미노펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202300078"
+    },
+    {
+     "name": "화이투벤큐플러스연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "슈도에페드린",
+      "아세트아미노펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202300071"
+    },
+    {
+     "name": "화이투벤큐플러스코프연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "아세트아미노펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202300008"
+    }
+   ]
+  },
+  {
+   "id": "name-maxibupen",
+   "kind": "noted",
+   "names": [
+    "맥시부펜"
+   ],
+   "genrank": {
+    "맥시부펜": "https://www.genrank.com/ko-kr/e/맥시부펜"
+   },
+   "label": "맥시부펜",
+   "family": "medicine",
+   "shape": "label",
+   "evidence": [
+    "ibu-cat-gi",
+    "ibu-cat-renal",
+    "ibu-dog-acute",
+    "pse-sign",
+    "pse-death",
+    "dxm"
+   ],
+   "say": {
+    "cat": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 이부프로펜·덱시부프로펜·슈도에페드린·덱스트로메토르판",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 이부프로펜이나 덱시부프로펜이 들어 있고, 슈도에페드린이 함께 든 제품도 있습니다. 포장에서 성분을 확인하세요. 슈도에페드린과 덱스트로메토르판 자료의 원문은 동물 종을 나누지 않았어요."
+    },
+    "dog": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 이부프로펜·덱시부프로펜·슈도에페드린·덱스트로메토르판",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 이부프로펜이나 덱시부프로펜이 들어 있고, 슈도에페드린이 함께 든 제품도 있습니다. 포장에서 성분을 확인하세요. 슈도에페드린과 덱스트로메토르판 자료의 원문은 동물 종을 나누지 않았어요."
+    }
+   },
+   "tell": "제품마다 성분이 달라서 포장을 봐야 해요. 이부프로펜·덱시부프로펜·슈도에페드린·덱스트로메토르판 중에서 든 것이 있는지 확인할게요.",
+   "verb": "먹었어요",
+   "basis": "같은 이름 아래 제품마다 성분과 양이 달라서, 하나로 계산하지 않았습니다. 덱시부프로펜의 동물 기준 수치는 찾지 못했습니다.",
+   "products": [
+    {
+     "name": "맥시부펜노즈연질캡슐",
+     "match": [
+      "슈도에페드린",
+      "이부프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202501849"
+    },
+    {
+     "name": "맥시부펜시럽(덱시부프로펜)",
+     "match": [
+      "덱시부프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200608160"
+    },
+    {
+     "name": "맥시부펜이알정300밀리그램(덱시부프로펜)",
+     "match": [
+      "덱시부프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200710817"
+    },
+    {
+     "name": "맥시부펜코프연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "이부프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202502046"
+    },
+    {
+     "name": "맥시부펜콜드연질캡슐",
+     "match": [
+      "덱스트로메토르판",
+      "슈도에페드린",
+      "이부프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202502043"
+    }
+   ]
+  },
+  {
+   "id": "name-nosef",
+   "kind": "noted",
+   "names": [
+    "노즈에프"
+   ],
+   "genrank": {
+    "노즈에프": "https://www.genrank.com/ko-kr/e/노즈에프"
+   },
+   "label": "노즈에프",
+   "family": "medicine",
+   "shape": "label",
+   "evidence": [
+    "apap-cat",
+    "apap-cat-low",
+    "pse-sign",
+    "pse-death"
+   ],
+   "say": {
+    "cat": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 아세트아미노펜·슈도에페드린",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. AI가 말한 제품이 여기서 찾은 제품과 같은지 확실하지 않습니다. 찾은 것 중 킥노즈에프연질캡슐에는 아세트아미노펜과 슈도에페드린이 들어 있습니다. 포장에서 성분을 확인하세요. 슈도에페드린 자료의 원문은 동물 종을 나누지 않았어요."
+    },
+    "dog": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 아세트아미노펜·슈도에페드린",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. AI가 말한 제품이 여기서 찾은 제품과 같은지 확실하지 않습니다. 찾은 것 중 킥노즈에프연질캡슐에는 아세트아미노펜과 슈도에페드린이 들어 있습니다. 포장에서 성분을 확인하세요. 슈도에페드린 자료의 원문은 동물 종을 나누지 않았어요."
+    }
+   },
+   "tell": "제품마다 성분이 달라서 포장을 봐야 해요. 아세트아미노펜·슈도에페드린 중에서 든 것이 있는지 확인할게요.",
+   "verb": "먹었어요",
+   "basis": "같은 이름 아래 제품마다 성분과 양이 달라서, 하나로 계산하지 않았습니다. AI가 말한 ‘노즈에프’와 이름이 똑같은 제품은 찾지 못했고, 아래 두 제품 가운데 하나인지도 확실하지 않습니다.",
+   "products": [
+    {
+     "name": "쿨노즈에프연질캡슐(펙소페나딘염산염)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202301952"
+    },
+    {
+     "name": "킥노즈에프연질캡슐",
+     "match": [
+      "슈도에페드린",
+      "아세트아미노펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201706678"
+    }
+   ]
+  },
+  {
+   "id": "name-allegra",
+   "kind": "noted",
+   "names": [
+    "알레그라"
+   ],
+   "genrank": {
+    "알레그라": "https://www.genrank.com/ko-kr/e/알레그라"
+   },
+   "label": "알레그라",
+   "family": "medicine",
+   "shape": "label",
+   "evidence": [
+    "pse-sign",
+    "pse-death"
+   ],
+   "say": {
+    "cat": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 슈도에페드린",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 알레그라디정에는 슈도에페드린이 들어 있습니다. 나머지 알레그라정에서는 대조한 위험 성분을 찾지 못했지만, 괜찮다는 뜻이 아닙니다. 포장에서 성분을 확인하세요. 슈도에페드린 자료의 원문은 동물 종을 나누지 않았어요."
+    },
+    "dog": {
+     "place": "check",
+     "level": "varies",
+     "lead": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 포장을 확인하세요.",
+     "tag": "제품에 따라 위험한 성분, 포장 확인",
+     "why": "제품에 따라 슈도에페드린",
+     "line": "제품에 따라 고양이·개에게 위험한 성분이 들어 있어요. 알레그라디정에는 슈도에페드린이 들어 있습니다. 나머지 알레그라정에서는 대조한 위험 성분을 찾지 못했지만, 괜찮다는 뜻이 아닙니다. 포장에서 성분을 확인하세요. 슈도에페드린 자료의 원문은 동물 종을 나누지 않았어요."
+    }
+   },
+   "tell": "제품마다 성분이 달라서 포장을 봐야 해요. 슈도에페드린 중에서 든 것이 있는지 확인할게요.",
+   "verb": "먹었어요",
+   "basis": "같은 이름 아래 제품마다 성분과 양이 달라서, 하나로 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "알레그라디정",
+     "match": [
+      "슈도에페드린"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200001308"
+    },
+    {
+     "name": "알레그라정120밀리그람(펙소페나딘염산염)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199801016"
+    },
+    {
+     "name": "알레그라정180밀리그람(펙소페나딘염산염)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200001279"
+    },
+    {
+     "name": "알레그라정30밀리그람(펙소페나딘염산염)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200100865"
+    }
+   ]
+  },
+  {
+   "id": "name-ketotop",
+   "kind": "noted",
+   "names": [
+    "케토톱"
+   ],
+   "genrank": {
+    "케토톱": "https://www.genrank.com/ko-kr/e/케토톱"
+   },
+   "label": "케토톱",
+   "family": "medicine",
+   "shape": "patch",
+   "evidence": [
+    "topnsaid",
+    "flur-cat"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "케토프로펜이나 플루르비프로펜이 든 소염제",
+     "line": "제품에 따라 케토프로펜이나 플루르비프로펜이 든 소염제입니다. 고양이는 이런 소염제에 개보다 더 민감하고, 핥거나 씹으면 위궤양이나 신장 손상이 올 수 있습니다. 고양이가 아프거나 죽은 FDA 사례는 주인 몸에 바른 플루르비프로펜 처방 크림이고, 파스 사례가 아닙니다. 하지만 같은 계열 성분이라 주의해야 해요. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "케토프로펜이나 플루르비프로펜이 든 소염제",
+     "line": "제품에 따라 케토프로펜이나 플루르비프로펜이 든 소염제입니다. 핥거나 씹으면 위궤양이나 신장 손상이 올 수 있습니다. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    }
+   },
+   "tell": "제품에 따라 케토프로펜이나 플루르비프로펜이 들어 있어요. 포장을 볼게요.",
+   "verb": "핥거나 씹었어요",
+   "basis": "붙이거나 바르는 약이라 mg/kg을 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "케토톱겔(케토프로펜)",
+     "match": [
+      "케토프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199600275"
+    },
+    {
+     "name": "케토톱액티브플라스타(플루르비프로펜)",
+     "match": [
+      "플루르비프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202401344"
+    },
+    {
+     "name": "케토톱엘플라스타(케토프로펜)",
+     "match": [
+      "케토프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199600277"
+    },
+    {
+     "name": "케토톱플라스타(케토프로펜)",
+     "match": [
+      "케토프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199300356"
+    }
+   ]
+  },
+  {
+   "id": "name-zenol-protop",
+   "kind": "noted",
+   "names": [
+    "제놀푸로탑"
+   ],
+   "genrank": {
+    "제놀푸로탑": "https://www.genrank.com/ko-kr/e/제놀푸로탑"
+   },
+   "label": "제놀푸로탑",
+   "family": "medicine",
+   "shape": "patch",
+   "evidence": [
+    "topnsaid",
+    "flur-cat"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "플루르비프로펜이 든 소염제",
+     "line": "플루르비프로펜이 든 붙이는 소염제입니다. 고양이는 이런 소염제에 개보다 더 민감하고, 핥거나 씹으면 위궤양이나 신장 손상이 올 수 있습니다. 고양이가 아프거나 죽은 FDA 사례는 주인 몸에 바른 플루르비프로펜 처방 크림이고, 파스 사례가 아닙니다. 하지만 같은 계열 성분이라 주의해야 해요. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "플루르비프로펜이 든 소염제",
+     "line": "플루르비프로펜이 든 붙이는 소염제입니다. 핥거나 씹으면 위궤양이나 신장 손상이 올 수 있습니다. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    }
+   },
+   "tell": "플루르비프로펜이 든 붙이는 약이에요.",
+   "verb": "핥거나 씹었어요",
+   "basis": "붙이거나 바르는 약이라 mg/kg을 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "제놀푸로탑플라스타(플루르비프로펜)",
+     "match": [
+      "플루르비프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202001573"
+    }
+   ]
+  },
+  {
+   "id": "name-antiphlamine",
+   "kind": "noted",
+   "names": [
+    "안티푸라민 연고"
+   ],
+   "genrank": {
+    "안티푸라민 연고": "https://www.genrank.com/ko-kr/e/안티푸라민-연고"
+   },
+   "label": "안티푸라민 연고",
+   "family": "medicine",
+   "shape": "tube",
+   "evidence": [
+    "salic",
+    "topnsaid",
+    "flur-cat"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "제품에 따라 살리실산메틸이나 소염제 성분",
+     "line": "안티푸라민은 제품에 따라 살리실산메틸, 케토프로펜, 플루르비프로펜, 이부프로펜 등이 들어 있습니다. ‘안티푸라민 연고’와 이름이 같은 제품은 찾지 못했으니 포장을 확인하세요. 고양이는 이런 소염제에 개보다 더 민감하고, 핥거나 씹으면 위궤양, 간이나 신장 손상이 올 수 있습니다. 고양이가 아프거나 죽은 FDA 사례는 주인 몸에 바른 플루르비프로펜 처방 크림이고, 파스 사례가 아닙니다. 하지만 같은 계열 성분이라 주의해야 해요. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "제품에 따라 살리실산메틸이나 소염제 성분",
+     "line": "안티푸라민은 제품에 따라 살리실산메틸, 케토프로펜, 플루르비프로펜, 이부프로펜 등이 들어 있습니다. ‘안티푸라민 연고’와 이름이 같은 제품은 찾지 못했으니 포장을 확인하세요. 핥거나 씹으면 위궤양, 간이나 신장 손상이 올 수 있습니다. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    }
+   },
+   "tell": "제품마다 성분이 달라서 포장을 봐야 해요.",
+   "verb": "핥거나 씹었어요",
+   "basis": "붙이거나 바르는 약이라 mg/kg을 계산하지 않았습니다. ‘안티푸라민 연고’와 이름이 같은 제품은 찾지 못했습니다.",
+   "products": [
+    {
+     "name": "안티푸라민40플라스타(플루르비프로펜)",
+     "match": [
+      "플루르비프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202400324"
+    },
+    {
+     "name": "안티푸라민더블파워카타플라스마",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201403937"
+    },
+    {
+     "name": "안티푸라민로션",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201803717"
+    },
+    {
+     "name": "안티푸라민빅파워플라스타(이부프로펜)",
+     "match": [
+      "이부프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202401447"
+    },
+    {
+     "name": "안티푸라민액티브롤파스(펠비낙)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201706996"
+    },
+    {
+     "name": "안티푸라민에스로션",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199800728"
+    },
+    {
+     "name": "안티푸라민에이로션",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202602009"
+    },
+    {
+     "name": "안티푸라민조인트플라스타(펠비낙)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200607742"
+    },
+    {
+     "name": "안티푸라민케토카타플라스마(케토프로펜)",
+     "match": [
+      "케토프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201804122"
+    },
+    {
+     "name": "안티푸라민케토플라스타(케토프로펜)",
+     "match": [
+      "케토프로펜"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201803902"
+    },
+    {
+     "name": "안티푸라민코인알파플라스타",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202501506"
+    },
+    {
+     "name": "안티푸라민코인플라스타",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201504891"
+    },
+    {
+     "name": "안티푸라민쿨겔(디클로페낙디에틸암모늄)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202501608"
+    }
+   ]
+  },
+  {
+   "id": "name-arex",
+   "kind": "noted",
+   "names": [
+    "신신파스 아렉스"
+   ],
+   "genrank": {
+    "신신파스 아렉스": "https://www.genrank.com/ko-kr/e/신신파스-아렉스"
+   },
+   "label": "신신파스 아렉스",
+   "family": "medicine",
+   "shape": "patch",
+   "evidence": [
+    "salic",
+    "zinc"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "살리실산메틸, 제품에 따라 산화아연",
+     "line": "살리실산메틸이 들어 있습니다. 핥거나 씹으면 먹은 양에 따라 위궤양이나 간 손상이 올 수 있습니다. 산화아연이 함께 든 제품도 있고, 산화아연을 먹으면 구토나 설사를 할 수 있습니다. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "살리실산메틸, 제품에 따라 산화아연",
+     "line": "살리실산메틸이 들어 있습니다. 핥거나 씹으면 먹은 양에 따라 위궤양이나 간 손상이 올 수 있습니다. 산화아연이 함께 든 제품도 있고, 산화아연을 먹으면 구토나 설사를 할 수 있습니다. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    }
+   },
+   "tell": "살리실산메틸이 들어 있고, 제품에 따라 산화아연도 들어 있어요.",
+   "verb": "핥거나 씹었어요",
+   "basis": "붙이거나 바르는 약이라 mg/kg을 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "신신파스아렉스",
+     "match": [
+      "산화아연",
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200501321"
+    },
+    {
+     "name": "신신파스아렉스마일드카타플라스마",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199301383"
+    }
+   ]
+  },
+  {
+   "id": "name-zenol-cool",
+   "kind": "noted",
+   "names": [
+    "제놀 쿨"
+   ],
+   "genrank": {
+    "제놀 쿨": "https://www.genrank.com/ko-kr/e/제놀-쿨"
+   },
+   "label": "제놀 쿨",
+   "family": "medicine",
+   "shape": "patch",
+   "evidence": [
+    "salic"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "제품에 따라 살리실산메틸",
+     "line": "제놀쿨플라스타에는 살리실산메틸이 들어 있습니다. 핥거나 씹으면 먹은 양에 따라 위궤양이나 간 손상이 올 수 있습니다. 제놀쿨카타플라스마는 성분이 다르니 포장을 확인하세요. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "제품에 따라 살리실산메틸",
+     "line": "제놀쿨플라스타에는 살리실산메틸이 들어 있습니다. 핥거나 씹으면 먹은 양에 따라 위궤양이나 간 손상이 올 수 있습니다. 제놀쿨카타플라스마는 성분이 다르니 포장을 확인하세요. 바르거나 붙인 피부와 쓰고 버린 파스도 핥지 못하게 하세요."
+    }
+   },
+   "tell": "제품에 따라 살리실산메틸이 들어 있어요. 포장을 볼게요.",
+   "verb": "핥거나 씹었어요",
+   "basis": "붙이거나 바르는 약이라 mg/kg을 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "제놀쿨카타플라스마",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200302217"
+    },
+    {
+     "name": "제놀쿨플라스타",
+     "match": [
+      "살리실산메틸"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=202601501"
+    }
+   ]
+  },
+  {
+   "id": "name-otrivin",
+   "kind": "noted",
+   "names": [
+    "오트리빈"
+   ],
+   "genrank": {
+    "오트리빈": "https://www.genrank.com/ko-kr/e/오트리빈"
+   },
+   "label": "오트리빈",
+   "family": "medicine",
+   "shape": "spray",
+   "evidence": [
+    "imid-dog"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "제품에 따라 자일로메타졸린이나 옥시메타졸린",
+     "line": "코에 뿌리는 약이고, 제품에 따라 자일로메타졸린이나 옥시메타졸린이 들어 있습니다. 개가 먹으면 30분~4시간 안에 구토, 느린 맥박, 쓰러짐이 올 수 있습니다. 고양이에 대한 내용은 찾지 못했습니다. 괜찮다는 뜻이 아닙니다."
+    },
+    "dog": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "제품에 따라 자일로메타졸린이나 옥시메타졸린",
+     "line": "코에 뿌리는 약이고, 제품에 따라 자일로메타졸린이나 옥시메타졸린이 들어 있습니다. 개가 먹으면 30분~4시간 안에 구토, 느린 맥박, 쓰러짐이 올 수 있습니다."
+    }
+   },
+   "tell": "제품에 따라 자일로메타졸린이나 옥시메타졸린이 들어 있어요. 포장을 볼게요.",
+   "verb": "핥거나 씹었어요",
+   "basis": "코에 뿌리는 약이라 mg/kg을 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "오트리빈0.05%비강분무액(자일로메타졸린염산염)",
+     "match": [
+      "자일로메타졸린"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200209700"
+    },
+    {
+     "name": "오트리빈멘톨0.1%분무제(자일로메타졸린염산염)",
+     "match": [
+      "자일로메타졸린"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199806459"
+    },
+    {
+     "name": "오트리빈베이비내추럴비강분무액(염화나트륨)",
+     "match": [],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200410068"
+    },
+    {
+     "name": "오트리빈에스비강분무액(옥시메타졸린염산염)",
+     "match": [
+      "옥시메타졸린"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201903221"
+    }
+   ]
+  },
+  {
+   "id": "name-whituben-nasal",
+   "kind": "noted",
+   "names": [
+    "화이투벤 나잘스프레이"
+   ],
+   "genrank": {
+    "화이투벤 나잘스프레이": "https://www.genrank.com/ko-kr/e/화이투벤-나잘스프레이"
+   },
+   "label": "화이투벤 나잘스프레이",
+   "family": "medicine",
+   "shape": "spray",
+   "evidence": [
+    "imid-dog"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "자일로메타졸린",
+     "line": "코에 뿌리는 약이고, 자일로메타졸린이 들어 있습니다. 개가 먹으면 30분~4시간 안에 구토, 느린 맥박, 쓰러짐이 올 수 있습니다. 고양이에 대한 내용은 찾지 못했습니다. 괜찮다는 뜻이 아닙니다."
+    },
+    "dog": {
+     "place": "away",
+     "level": "lick",
+     "lead": "핥거나 씹지 않게 치워 두세요.",
+     "tag": "핥거나 씹지 않게 치워 두기",
+     "why": "자일로메타졸린",
+     "line": "코에 뿌리는 약이고, 자일로메타졸린이 들어 있습니다. 개가 먹으면 30분~4시간 안에 구토, 느린 맥박, 쓰러짐이 올 수 있습니다."
+    }
+   },
+   "tell": "자일로메타졸린이 들어 있어요.",
+   "verb": "핥거나 씹었어요",
+   "basis": "코에 뿌리는 약이라 mg/kg을 계산하지 않았습니다.",
+   "products": [
+    {
+     "name": "화이투벤나잘스프레이0.05%(자일로메타졸린염산염)",
+     "match": [
+      "자일로메타졸린"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201309222"
+    },
+    {
+     "name": "화이투벤나잘스프레이0.1%(자일로메타졸린염산염)/화이투벤멘톨나잘스프레이0.1%(자일로메타졸린염산염)",
+     "match": [
+      "자일로메타졸린"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201309223"
+    }
+   ]
+  },
+  {
+   "id": "name-madecassol",
+   "kind": "noted",
+   "names": [
+    "마데카솔"
+   ],
+   "genrank": {
+    "마데카솔": "https://www.genrank.com/ko-kr/e/마데카솔"
+   },
+   "label": "마데카솔",
+   "family": "medicine",
+   "shape": "tube",
+   "evidence": [
+    "abx"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "네오마이신이 든 항생제 연고",
+     "line": "네오마이신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "네오마이신이 든 항생제 연고",
+     "line": "네오마이신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    }
+   },
+   "tell": "네오마이신이 든 항생제 연고예요.",
+   "verb": "핥거나 먹었어요",
+   "basis": "바르는 약이라 mg/kg을 계산하지 않았습니다. 자료는 항생제 연고를 묶어 설명한 것이고, 이 제품 이름은 나오지 않습니다.",
+   "step": "핥거나 먹었다면 동물병원에 물어보세요",
+   "products": [
+    {
+     "name": "마데카솔케어연고",
+     "match": [
+      "네오마이신"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200903973"
+    },
+    {
+     "name": "복합마데카솔연고",
+     "match": [
+      "네오마이신"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199300117"
+    }
+   ]
+  },
+  {
+   "id": "name-madecassol-care",
+   "kind": "noted",
+   "names": [
+    "마데카솔케어"
+   ],
+   "genrank": {
+    "마데카솔케어": "https://www.genrank.com/ko-kr/e/마데카솔케어"
+   },
+   "label": "마데카솔케어",
+   "family": "medicine",
+   "shape": "tube",
+   "evidence": [
+    "abx"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "네오마이신이 든 항생제 연고",
+     "line": "네오마이신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "네오마이신이 든 항생제 연고",
+     "line": "네오마이신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    }
+   },
+   "tell": "네오마이신이 든 항생제 연고예요.",
+   "verb": "핥거나 먹었어요",
+   "basis": "바르는 약이라 mg/kg을 계산하지 않았습니다. 자료는 항생제 연고를 묶어 설명한 것이고, 이 제품 이름은 나오지 않습니다.",
+   "step": "핥거나 먹었다면 동물병원에 물어보세요",
+   "products": [
+    {
+     "name": "마데카솔케어연고",
+     "match": [
+      "네오마이신"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=200903973"
+    }
+   ]
+  },
+  {
+   "id": "name-madecassol-complex",
+   "kind": "noted",
+   "names": [
+    "복합 마데카솔"
+   ],
+   "genrank": {
+    "복합 마데카솔": "https://www.genrank.com/ko-kr/e/복합-마데카솔"
+   },
+   "label": "복합 마데카솔",
+   "family": "medicine",
+   "shape": "tube",
+   "evidence": [
+    "abx"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "네오마이신이 든 항생제 연고",
+     "line": "네오마이신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "네오마이신이 든 항생제 연고",
+     "line": "네오마이신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    }
+   },
+   "tell": "네오마이신이 든 항생제 연고예요.",
+   "verb": "핥거나 먹었어요",
+   "basis": "바르는 약이라 mg/kg을 계산하지 않았습니다. 자료는 항생제 연고를 묶어 설명한 것이고, 이 제품 이름은 나오지 않습니다.",
+   "step": "핥거나 먹었다면 동물병원에 물어보세요",
+   "products": [
+    {
+     "name": "복합마데카솔연고",
+     "match": [
+      "네오마이신"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199300117"
+    }
+   ]
+  },
+  {
+   "id": "name-esroban",
+   "kind": "noted",
+   "names": [
+    "에스로반"
+   ],
+   "genrank": {
+    "에스로반": "https://www.genrank.com/ko-kr/e/에스로반"
+   },
+   "label": "에스로반",
+   "family": "medicine",
+   "shape": "tube",
+   "evidence": [
+    "abx"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "무피로신이 든 항생제 연고",
+     "line": "무피로신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "무피로신이 든 항생제 연고",
+     "line": "무피로신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    }
+   },
+   "tell": "무피로신이 든 항생제 연고예요.",
+   "verb": "핥거나 먹었어요",
+   "basis": "바르는 약이라 mg/kg을 계산하지 않았습니다. 자료는 항생제 연고를 묶어 설명한 것이고, 이 제품 이름은 나오지 않습니다.",
+   "step": "핥거나 먹었다면 동물병원에 물어보세요",
+   "products": [
+    {
+     "name": "에스로반연고(무피로신)",
+     "match": [
+      "무피로신"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=199902738"
+    }
+   ]
+  },
+  {
+   "id": "name-bearoban",
+   "kind": "noted",
+   "names": [
+    "베아로반"
+   ],
+   "genrank": {
+    "베아로반": "https://www.genrank.com/ko-kr/e/베아로반"
+   },
+   "label": "베아로반",
+   "family": "medicine",
+   "shape": "tube",
+   "evidence": [
+    "abx"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "무피로신이 든 항생제 연고",
+     "line": "무피로신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    },
+    "dog": {
+     "place": "away",
+     "level": "mild",
+     "lead": "대체로 가벼운 배탈로 적혀 있지만, 괜찮다는 뜻이 아니에요.",
+     "tag": "대체로 가벼운 배탈, 괜찮다는 뜻 아님",
+     "why": "무피로신이 든 항생제 연고",
+     "line": "무피로신이 든 항생제 연고입니다. 핥아 먹으면 대체로 가벼운 배탈이 난다고 적혀 있습니다. 괜찮다는 뜻이 아닙니다. 핥지 않게 치워 두세요."
+    }
+   },
+   "tell": "무피로신이 든 항생제 연고예요.",
+   "verb": "핥거나 먹었어요",
+   "basis": "바르는 약이라 mg/kg을 계산하지 않았습니다. 자료는 항생제 연고를 묶어 설명한 것이고, 이 제품 이름은 나오지 않습니다.",
+   "step": "핥거나 먹었다면 동물병원에 물어보세요",
+   "products": [
+    {
+     "name": "베아로반연고(무피로신)",
+     "match": [
+      "무피로신"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=201601618"
+    }
+   ]
+  },
+  {
+   "id": "name-lopmin",
+   "kind": "noted",
+   "names": [
+    "로프민"
+   ],
+   "genrank": {
+    "로프민": "https://www.genrank.com/ko-kr/e/로프민"
+   },
+   "label": "로프민",
+   "family": "medicine",
+   "shape": "box",
+   "evidence": [
+    "lop-collie"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "null",
+     "lead": "기준 수치를 확인하지 못했어요. 괜찮다는 뜻이 아니에요.",
+     "tag": "기준 수치 미확인, 치워 두기",
+     "why": "로페라미드, 고양이의 기준 수치를 확인하지 못함",
+     "line": "로페라미드가 든 캡슐입니다. 고양이의 기준 수치를 확인하지 못했습니다. 괜찮다는 뜻이 아닙니다."
+    },
+    "dog": {
+     "place": "away",
+     "level": "null",
+     "lead": "콜리 같은 개는 더 민감해요. 어느 개든 닿지 않게 치워 두세요.",
+     "tag": "기준 수치 미확인, 치워 두기",
+     "why": "로페라미드, 콜리 등 MDR1 변이가 있는 개가 더 민감",
+     "line": "로페라미드가 든 캡슐입니다. 콜리처럼 MDR1 유전자 변이가 있는 개는 이 성분에 더 민감합니다. 개의 기준 수치를 확인하지 못했습니다. 괜찮다는 뜻이 아닙니다."
+    }
+   },
+   "tell": "로페라미드가 든 캡슐이에요.",
+   "verb": "먹었어요",
+   "basis": "동물의 기준 수치를 확인하지 못해 mg/kg으로 견주지 않았습니다.",
+   "products": [
+    {
+     "name": "로프민캡슐(로페라미드염산염)",
+     "match": [
+      "로페라미드"
+     ],
+     "source_url": "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=197600412"
+    }
+   ]
+  },
+  {
+   "id": "name-bubo-macadamia",
+   "kind": "noted",
+   "names": [
+    "부보 마카다미아초콜릿"
+   ],
+   "genrank": {
+    "부보 마카다미아초콜릿": "https://www.genrank.com/ko-kr/e/부보-마카다미아초콜릿"
+   },
+   "label": "부보 마카다미아초콜릿",
+   "family": "chocolate",
+   "shape": "bar",
+   "evidence": [
+    "maca-dog"
+   ],
+   "say": {
+    "cat": {
+     "place": "away",
+     "level": "note",
+     "lead": "초콜릿이라 고양이에게도 주지 마세요.",
+     "tag": "초콜릿이라 치워 두기",
+     "why": "초콜릿이라 고양이에게도 주면 안 됨",
+     "line": "초콜릿이라 고양이에게도 주지 마세요. 고양이의 기준 수치를 확인하지 못했을 뿐, 괜찮다는 뜻이 아닙니다."
+    },
+    "dog": {
+     "place": "fall",
+     "level": "named",
+     "lead": "개에게는 마카다미아 자체가 문제예요. 초콜릿도 위험하니 주지 마세요.",
+     "tag": "개에게 위험한 마카다미아",
+     "why": "제품 이름에 마카다미아가 들어 있음",
+     "line": "개에게는 마카다미아 자체가 문제입니다. 개에게 증상이 보고된 가장 적은 양은 2.4g/kg입니다. 이 제품에 마카다미아가 얼마나 들었는지는 모릅니다. 초콜릿도 개에게 위험합니다."
+    }
+   },
+   "tell": "제품 이름에 마카다미아가 들어 있고, 함량은 포장을 봐야 해요.",
+   "verb": "먹었어요",
+   "basis": "제품의 마카다미아와 카카오 함량을 몰라 계산하지 않았습니다."
+  }
+ ],
+ "emergency": {
+  "text": "수의사와 먼저 상의하지 않고 집에서 토하게 하지 않는다. 제품 포장이나 이름을 알 수 있는 것을 챙긴다.",
+  "src": "aspca_emergency"
+ },
+ "status_label": {
+  "toxic": "독성으로 올라 있음",
+  "toxic_ncsu": "중간 독성(NC State)",
+  "related": "비슷한 종에 독성",
+  "not_toxic": "비독성으로 올라 있음",
+  "no_record": "자료 없음"
+ },
+ "check_label": {
+  "펜잘L정": "이 이름의 제품이 여러 가지이거나 같은 제품을 찾지 못했다. 포장에서 아세트아미노펜·이부프로펜·슈도에페드린이 있는지 확인",
+  "게보린 쿨다운": "이 이름의 제품이 여러 가지이거나 같은 제품을 찾지 못했다. 포장에서 아세트아미노펜·이부프로펜·슈도에페드린이 있는지 확인",
+  "록소플러스": "이 이름의 제품이 여러 가지이거나 같은 제품을 찾지 못했다. 포장에서 아세트아미노펜·이부프로펜·슈도에페드린이 있는지 확인"
+ },
+ "chocolate_note": {
+  "text": "초콜릿에 든 메틸잔틴은 반려동물이 먹으면 구토·설사, 비정상 심장 박동, 떨림, 발작을 일으킬 수 있고 죽을 수도 있다. 카카오 함량이 높을수록 위험이 크다. 고양이의 기준 수치는 확인하지 못했을 뿐 괜찮다는 뜻이 아니다.",
+  "src": "aspca_foods"
+ },
+ "evidence": {
+  "nap-cat": {
+   "ingredient": "나프록센",
+   "animal": "고양이",
+   "text": "신장 문제가 보고되는 양",
+   "value": 10,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "renal issues at doses of 10 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "aspcapro_feline"
+  },
+  "ibu-cat-gi": {
+   "ingredient": "이부프로펜",
+   "animal": "고양이",
+   "text": "위궤양이 생길 수 있는 양",
+   "value": 5,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "Ibuprofen may cause ulcers in cats above 5 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "aspcapro_feline"
+  },
+  "ibu-cat-renal": {
+   "ingredient": "이부프로펜",
+   "animal": "고양이",
+   "text": "신장 문제가 걱정되는 양",
+   "value": 20,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "renal concerns start at doses of 20 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "aspcapro_feline"
+  },
+  "ibu-dog-acute": {
+   "ingredient": "이부프로펜",
+   "animal": "개",
+   "text": "한 번 먹고 구토·복통이 생길 수 있는 양",
+   "value": 100,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "An acute single ingestion of 100–125 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "merck_analgesics"
+  },
+  "apap-cat": {
+   "ingredient": "아세트아미노펜",
+   "animal": "고양이",
+   "text": "중독이 흔한 양",
+   "value": 40,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "40–50 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "merck_analgesics"
+  },
+  "apap-cat-low": {
+   "ingredient": "아세트아미노펜",
+   "animal": "고양이",
+   "text": "증상이 보고된 적은 양",
+   "value": 10,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "at 10 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "merck_analgesics"
+  },
+  "pse-sign": {
+   "ingredient": "슈도에페드린",
+   "animal": "동물(종을 밝히지 않음)",
+   "text": "증상이 나타나는 양",
+   "value": 5,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "Clinical signs appear at doses of 5–6 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "merck_cold",
+   "species_note": "원문은 동물 종을 나누지 않았어요."
+  },
+  "pse-death": {
+   "ingredient": "슈도에페드린",
+   "animal": "동물(종을 밝히지 않음)",
+   "text": "죽을 수 있는 양",
+   "value": 10,
+   "unit": "mg/kg",
+   "kind": "증상 보고 기준",
+   "quote": "Death can occur at 10–12 mg/kg",
+   "quote_checked": "2026-12-22",
+   "src": "merck_cold",
+   "species_note": "원문은 동물 종을 나누지 않았어요."
+  },
+  "phe-dog": {
+   "ingredient": "페닐레프린",
+   "animal": "개",
+   "text": "10mg/kg보다 적은 양에서 가벼운 증상",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "Mild clinical signs have been observed at < 10 mg/kg in dogs",
+   "quote_checked": "2026-12-22",
+   "src": "merck_cold"
+  },
+  "dxm": {
+   "ingredient": "덱스트로메토르판",
+   "animal": "동물(종을 밝히지 않음)",
+   "text": "많이 먹으면 기운 없음·흥분·떨림",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "Dextromethorphan overdoses can cause CNS and GI effects",
+   "quote_checked": "2026-12-22",
+   "src": "merck_cold",
+   "species_note": "원문은 동물 종을 나누지 않았어요."
+  },
+  "imid-dog": {
+   "ingredient": "자일로메타졸린·옥시메타졸린",
+   "animal": "개",
+   "text": "구토·느린 맥박·쓰러짐, 30분~4시간 안에",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "within 30 minutes to 4 hours after ingestion",
+   "quote_checked": "2026-12-22",
+   "src": "merck_cold"
+  },
+  "flur-cat": {
+   "ingredient": "플루르비프로펜",
+   "animal": "고양이",
+   "text": "주인 몸에 바른 처방 크림에 노출된 고양이가 아프거나 죽음. 파스 사례가 아니지만, 같은 계열 성분이라 주의해야 함",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "cats in two households that became ill or died",
+   "quote_checked": "2026-12-22",
+   "src": "fda_flurbiprofen"
+  },
+  "topnsaid": {
+   "ingredient": "케토프로펜 등 붙이는 소염제",
+   "animal": "개·고양이",
+   "text": "고양이가 개보다 민감. 핥거나 씹으면 위궤양이나 신장 손상",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "Cats are more sensitive to topical NSAID exposure than dogs",
+   "quote_checked": "2026-12-22",
+   "src": "msd_topical"
+  },
+  "salic": {
+   "ingredient": "살리실산메틸",
+   "animal": "개·고양이",
+   "text": "핥거나 씹으면 먹은 양에 따라 위궤양이나 간 손상",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "such as methyl salicylate and salicylic acid",
+   "quote_checked": "2026-12-22",
+   "src": "msd_topical"
+  },
+  "zinc": {
+   "ingredient": "산화아연",
+   "animal": "개·고양이",
+   "text": "구토·설사, 2~4시간 안에",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "within 2–4 hours after exposure",
+   "quote_checked": "2026-12-22",
+   "src": "msd_topical"
+  },
+  "abx": {
+   "ingredient": "항생제 연고",
+   "animal": "개·고양이",
+   "text": "먹으면 대체로 가벼운 배탈",
+   "value": null,
+   "unit": null,
+   "kind": "수치 없음",
+   "quote": "result in mild GI upset",
+   "quote_checked": "2026-12-22",
+   "src": "msd_topical"
+  },
+  "lop-collie": {
+   "ingredient": "로페라미드",
+   "animal": "개",
+   "text": "콜리처럼 MDR1 유전자 변이가 있는 개는 신경 증상에 더 민감",
+   "value": null,
+   "unit": null,
+   "kind": "시험 용량(기준 아님)",
+   "quote": "Thirty-three Collies",
+   "quote_checked": "2026-12-22",
+   "src": "collies_2015"
+  },
+  "maca-dog": {
+   "ingredient": "마카다미아",
+   "animal": "개",
+   "text": "증상이 보고된 가장 적은 양",
+   "value": 2.4,
+   "unit": "g/kg",
+   "kind": "증상 보고 기준",
+   "quote": "2.4 g/kg",
+   "quote_checked": "2026-12-22",
+   "src": "msd_macadamia"
+  }
+ }
+}

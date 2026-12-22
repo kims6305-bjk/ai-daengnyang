@@ -1,0 +1,10 @@
+/dist/
+/dist.tmp/
+/shared.new/
+/shared.old/
+/shots/
+__pycache__/
+.pytest_cache/
+/_*
+/data/
+/.work/

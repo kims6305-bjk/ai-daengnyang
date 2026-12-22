@@ -82,7 +82,7 @@ node tests/browser.mjs http://localhost:8000         # 서버를 띄운 뒤, 실
 
 Playwright가 다른 곳에 있으면 그 `node_modules/` 경로를 `PLAYWRIGHT_ROOT`에 넣습니다. 화면 캡처와 공유 그림은 `node capture.mjs http://localhost:8000`으로 다시 찍고 한 번 더 빌드합니다.
 
-`dist/`에는 홈 1쪽, 질문 `/q/<slug>/` 20쪽, 항목 `/item/<id>/` 107쪽이 생깁니다. `dist/`는 저장소에 넣지 않으므로 배포할 때 `python3 build.py`를 돌립니다. 내용은 모두 첫 HTML에 있고 JavaScript는 고르기, 계산, 저장만 맡습니다. 하위 경로에 올려도 링크가 맞습니다.
+`dist/`에는 홈 1쪽, 질문 `/q/<slug>/` 20쪽, 항목 `/item/<id>/` 107쪽이 생깁니다. `dist/`는 저장소에 넣지 않습니다. `main`에 커밋이 올라오면 Vercel이 `vercel.json`대로 `python3 build.py`를 돌려 배포합니다. 내용은 모두 첫 HTML에 있고 JavaScript는 고르기, 계산, 저장만 맡습니다. 하위 경로에 올려도 링크가 맞습니다.
 
 | 파일 | 하는 일 |
 |---|---|
@@ -111,7 +111,7 @@ GENRANK_API_KEY=... python3 weekly_update.py
 - 표기만 다른 이름은 `hazards.json`에서 같은 항목이면 새 이름으로 세지 않습니다.
 - 지난주 자료가 없는 질문은 비교하지 않습니다.
 
-`.github/workflows/weekly.yml`은 매주 월요일 같은 일을 하고 새 주일 때만 커밋합니다. 저장소 비밀값에 `GENRANK_API_KEY`를 넣어야 돌아갑니다. 공유 그림과 화면 캡처는 자동으로 다시 찍지 않습니다.
+`.github/workflows/weekly.yml`은 매주 월요일 같은 일을 하고 새 주일 때만 커밋합니다. 그 커밋으로 사이트가 다시 배포됩니다. 저장소 비밀값에 `GENRANK_API_KEY`를 넣어야 돌아갑니다. 공유 그림과 화면 캡처는 자동으로 다시 찍지 않습니다.
 
 ## 계산과 한계
 

@@ -37,6 +37,9 @@ const soft = (name) => esc(name).replace(/([가-힣]{2})(고무나무|산세베�
 const potOf = (v) => (v.item ? `<span class="pt">${art(v.item.shape)}</span>` : '<span class="pt none"></span>');
 const person = (v) => `<li class="guest">${art(`g-${v.fig}`, "body")}<span class="hold">${potOf(v)}</span><p class="tagline"><small>${esc(v.short)}</small> <b>${soft(v.name || "빈손")}</b></p></li>`;
 
+/** 심사한 식물마다 그 이름의 GenRank.com 쪽. party.py의 pot_links()와 같다. */
+const potLinks = () => [...new Map(vs.filter((v) => v.item && v.item.gr).map((v) => [v.item.gr, v.item.label]))].map(([url, name]) => `<a href="${esc(url)}" rel="noopener">${esc(name)}</a>`).join(" ");
+
 function render() {
   const { week, slug, n } = now(), last = P.rounds[P.rounds.length - 1].week;
   vs = P.rounds[n].q[slug].map(visit);
@@ -53,6 +56,7 @@ function render() {
   $("#toshelf").textContent = `${week === last ? "이 답" : "이번 주 답"}에 나온 식물 모두 보기`;
   $("#psrc a").href = `https://www.genrank.com/ko-kr/q/${slug}`;
   $("#psrc b").textContent = week;
+  $("#potsrc").innerHTML = `식물별 원문: ${potLinks()}`;
   const next = $("#pq").options[($("#pq").selectedIndex + 1) % $("#pq").options.length].value.split("/");
   $("#more").innerHTML = `<small>다음:</small> <b>${next[0] === week ? "" : `${P.rounds.findIndex((r) => r.week === next[0]) + 1}회 `}${esc(P.qs[next[1]][1])}</b>`;
   naming();

@@ -394,3 +394,17 @@ def test_plants_named_by_the_aspca_article_are_toxic(site):
     hits = [i for i in site["hazards"]["items"] if i["kind"] == "plant" and i["scientific"].split()[0] in named]
     assert len(hits) >= 6 and all(i["status"] in party.TOXIC for i in hits)
     assert "목록" not in site["ref"]["plant"]["toxic_aspca"]["line"]
+
+
+def test_words_and_links_come_early(dist):
+    """첫 HTML은 그림 묶음보다 글과 원문 링크가 먼저 나온다. 앞부분만 읽는 검색 로봇도 내용을 본다."""
+    text = (dist / "index.html").read_text()
+    assert text.index("<h1>") < 5000
+    assert text.index('href="https://www.genrank.com/ko-kr/q/') < 30000 < text.index("<symbol ")
+
+
+def test_every_judged_plant_links_to_its_genrank_page(dist, site):
+    text = (dist / "index.html").read_text()
+    line = text[text.index('id="potsrc"'):]; line = line[:line.index("</p>")]
+    want = {v["id"] for v in party.visits(site, site["week"], party.first_q(site, site["week"])) if v["id"]}
+    assert line.count('href="https://www.genrank.com/ko-kr/e/') == len(want) >= 3

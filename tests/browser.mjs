@@ -979,6 +979,21 @@ ok("13차 세우면 두 단추 모두 밝게", await p.evaluate(() => getCompute
 p = await open("/#party=cat/2026-12-13/plants-indoor-air-quality-ko");
 ok("13차 질문을 바꿔도 화분을 든 첫 손님을 물음", await p.evaluate(() => { const i = vs.findIndex((v) => v.item); return $("#first b").textContent.includes(vs[i].name) && list.children[i].classList.contains("asked") && $$(".guest.asked").length === 1; }));
 
+// ---------- 14차: 식물별 원문과 캘린더 ----------
+for (const w of [320, 390, 1280]) {
+  p = await open("/", { viewport: { width: w, height: 844 }, reducedMotion: "reduce" });
+  const same = () => p.evaluate(() => { const a = [...document.querySelectorAll("#potsrc a")]; return a.length === new Set(vs.filter((v) => v.item).map((v) => v.item.id)).size && a.every((e) => e.href.startsWith("https://www.genrank.com/ko-kr/e/")); });
+  ok(`14차 처음 질문의 식물마다 원문 링크 (${w})`, await same());
+  await p.selectOption("#pq", "2026-12-20/houseplants-easiest-care-ko");
+  ok(`14차 질문을 바꾸면 식물 링크도 바뀜 (${w})`, (await same()) && (await text(p, "#potsrc")).includes("스투키"), await text(p, "#potsrc"));
+  await start(p, true); if (await shown(p, "#skip")) await p.click("#skip"); await p.waitForSelector("#party[data-step=done]");
+  ok(`14차 결과 아래 캘린더에 넣기, 넘침 없음 (${w})`, (await shown(p, "#one [data-ics]")) && (await p.evaluate(() => new URL($("#one [data-ics]").href).pathname.endsWith("/next.ics") && $("#one [data-ics]").innerText === "다음 회 캘린더에 넣기" && document.documentElement.scrollWidth <= innerWidth)), await text(p, "#one [data-ics]"));
+  await p.context().close();
+}
+p = await open("/", { reducedMotion: "reduce" }, (p) => p.clock.setFixedTime(new Date("2026-12-30T03:00:00Z")));
+await start(p); if (await shown(p, "#skip")) await p.click("#skip"); await p.waitForSelector("#party[data-step=done]"); await p.waitForTimeout(300);
+ok("14차 자료가 오래되면 캘린더 날짜도 다음 일요일", (await p.evaluate(async () => (await (await fetch($("#one [data-ics]").href)).text()).includes("DATE:20270103"))) && (await text(p, "#toguess")).includes("1월 3일"), await text(p, "#one [data-ics]"));
+
 // ---------- 12차: 가로로 든 폰, 내 기록 ----------
 p = await open("/");
 ok("12차 가로로 들어도 화면의 왼쪽 오른쪽으로 잼", await p.evaluate(() => { const at = (...x) => Math.round(leanOf(...x)); return at(30, 0, 90) === 30 && at(-30, 0, 90) === -30 && at(30, 0, 270) === -30 && at(0, 30, 180) === -30 && at(0, 30, 0) === 30 && at(0, 50, 90) === 0; }));

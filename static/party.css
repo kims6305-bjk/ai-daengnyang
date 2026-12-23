@@ -322,3 +322,6 @@ html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-st
 .duel > .line a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
 .hold .none { visibility: hidden; }
 #dose { margin-top: 8px; }
+#potsrc { display: block; }
+#potsrc a { display: inline-flex; align-items: center; min-height: 44px; margin: -6px 7px -6px 0; }
+.p-one a { margin-right: 10px; }

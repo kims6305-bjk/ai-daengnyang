@@ -655,7 +655,8 @@ function nextSunday() {
   $$("[data-next]").forEach((el) => (el.textContent = `${day.getMonth() + 1}월 ${day.getDate()}일`));
   $("#ics").textContent = `다음 측정일 ${day.getMonth() + 1}월 ${day.getDate()}일(일) 캘린더에 넣기`;
   fetch($("#ics").href).then((r) => r.text()).then((t) => {
-    $("#ics").href = URL.createObjectURL(new Blob([t.replace(/(VALUE=DATE:)\d{8}/, `$1${ymd}`).replace(/UID:[^@]*/, `UID:${ymd}`)], { type: "text/calendar" }));
+    const url = URL.createObjectURL(new Blob([t.replace(/(VALUE=DATE:)\d{8}/, `$1${ymd}`).replace(/UID:[^@]*/, `UID:${ymd}`)], { type: "text/calendar" }));
+    $$("[data-ics], #ics").forEach((el) => (el.href = url));
   }).catch(() => {});
 }
 

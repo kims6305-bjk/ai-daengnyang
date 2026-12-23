@@ -621,7 +621,7 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
 <meta property="og:image" content="{base}/og/{og}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#f7b39c">
 <link rel="preload" href="{up}jua.woff2" as="font" type="font/woff2" crossorigin><link rel="icon" href="{up}icon.svg" type="image/svg+xml"><link rel="stylesheet" href="{up}style.css">{"" if path else '<link rel="stylesheet" href="party.css">'}<link rel="stylesheet" href="{up}phone.css"></head>
-<body>{art.sprite(shapes)}
+<body>
 <a class="skip" href="#main">본문으로</a>
 <header><a class="logo" href="{up or "./"}">댕냥이</a><nav><a class="nq" href="{up}#questions">질문 {len(site["questions"])}개</a><a href="{up}#my">우리 집 목록</a><a class="now" href="#ate">벌써 먹었어요</a></nav></header>
 <p class="old" id="old" role="status" hidden></p>
@@ -630,8 +630,9 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
 </main>
 <footer><p>{f'<b>출처: {ext(GR, "GenRank.com")}</b> 질문 {len(site["questions"])}개의 AI 답.' if path else "<b>출처:</b>"} {cat_links(site["questions"])} <span class="nb">측정 주 {site["week"]}</span></p>
 <details><summary>독성·용량 자료 {len(site["hazards"]["sources"])}곳</summary><p>{" · ".join(src_of(site, s) for s in site["hazards"]["sources"])}. {site["hazards"]["checked_on"]}에 확인했습니다.</p></details>
-<p>수의사 검수 전입니다. 목록에 없다고 괜찮다는 뜻이 아닙니다. 고른 동물과 우리 집 목록은 이 기기에만 저장됩니다.</p></footer>
+<p>수의사 검수 전입니다. 목록에 없다고 괜찮다는 뜻이 아닙니다. 고른 동물, 맞힌 기록, 우리 집 목록은 이 기기에만 저장됩니다.</p></footer>
 <p id="toast" role="status"></p>
+{art.sprite(shapes)}
 <script type="application/json" id="data">{data}</script>
 <script>addEventListener("error",(e)=>{{if(e.target.tagName==="SCRIPT"&&!document.getElementById("broken")){{document.documentElement.classList.remove("js");document.querySelector("header").insertAdjacentHTML("afterend",'<p class="old" id="broken" role="alert">{MSG["broken"]}<br><button type="button" class="btn" onclick="location.reload()">다시 시도</button></p>')}}}},true)</script>
 <script src="{up}messages.js"></script><script src="{up}judge.js"></script><script src="{up}site.js"></script>{"" if path else '<script src="party.js"></script>'}

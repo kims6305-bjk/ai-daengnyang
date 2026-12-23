@@ -1,6 +1,6 @@
 """우리 집 화분 심사: 손님마다 맨 먼저 말한 식물, 회차, 방에 남은 선물과 다음 예상, 답에서 찾은 사실.
 
-손님이 드는 화분은 그 AI의 답 글에서 가장 앞에 나온 식물 이름이다. 이름이 하나도 없는 답은 빈손이다.
+손님이 드는 화분은 GenRank.com API 응답(shared/genrank/<질문>.json)의 responses[]마다 response_text에서 가장 앞에 나온 entities[] 식물 이름이다. first_pick()이 고르고, 코드에 적어 둔 이름은 없다. 이름이 하나도 없는 답은 빈손이다.
 판정은 judge.py가 하고, 여기서는 자세(place)를 집들이의 말로만 바꾼다. 자료가 없는 것은 받아 주지 않는다.
 weekly_update.py가 3주 치 답만 남기므로, 지난 회차의 첫 식물은 shared/parties.json에 따로 쌓는다.
 """
@@ -175,12 +175,17 @@ def slot(v):
     return f'<li class="s-{v["place"]}">' + (f'<a href="{h(v["href"])}">{inner}</a>' if v["href"] else f"<span>{inner}</span>") + "</li>"
 
 
+def pot_links(vs, items):
+    """심사한 식물마다 그 이름의 GenRank.com 쪽. 같은 식물은 한 번만. static/party.js의 potLinks()와 같다."""
+    return " ".join(ext(items[i]["gr"], h(items[i]["label"])) for i in dict.fromkeys(v["id"] for v in vs if v["id"]) if items[i].get("gr"))
+
+
 def book(site, week):
     """방명록. JavaScript 없이도 이번 회차의 네 질문을 모두 읽을 수 있다."""
     out = ""
     for q in site["questions"]:
         if q["kind"] == "plant":
-            rows = "".join(f'<tr><th scope="row">{h(v["model"])}</th><td>{ext(v["href"], h(v["name"])) if v["href"] and v["href"].startswith("http") else f"""<a href="{v["href"]}">{h(v["name"])}</a>""" if v["href"] else "이름 없음"}<small>{v["tag"]}</small></td><td>{SAYS[v["place"]]}</td></tr>' for v in visits(site, week, q["slug"]))
+            rows = "".join(f'<tr><th scope="row">{h(v["model"])}</th><td>{ext(v["href"], h(v["name"])) if v["href"] and v["href"].startswith("http") else f"""<a href="{v["href"]}">{h(v["name"])}</a>""" if v["href"] else "이름 없음"}<small>{v["tag"]}</small></td><td>{SAYS[v["place"]]}{" " + ext(site["items"][v["id"]]["gr"], "원문") if v["id"] and site["items"][v["id"]].get("gr") else ""}</td></tr>' for v in visits(site, week, q["slug"]))
             out += f'<table class="book-t"><caption>{h(q["text"])} <span class="src">{ext(q_url(q["slug"]), "GenRank.com 원문")} <span class="nb">측정 주 {week}</span></span></caption><thead><tr><th scope="col">손님</th><th scope="col">맨 먼저 말한 식물</th><th scope="col">심사</th></tr></thead><tbody>{rows}</tbody></table>'
     return f'<details class="book" id="book"><summary>이번 회의 심사 기록 모두 보기</summary><p>답 글에서 가장 앞에 나온 식물 이름을 들고 온 것으로 적었습니다. 고양이와 개의 판정은 같습니다.</p><div class="cols">{out}</div></details>'
 
@@ -228,11 +233,12 @@ def hero(site, next_week):
 <div class="p-ask"><label for="pq">AI에게 물은 말</label><select id="pq">{groups}</select></div>
 <div class="p-now" id="now" aria-live="polite"></div>
 <div class="p-result" id="result"><p class="p-q">AI에게 물은 말 <b id="asked">{h(texts[slug])}</b></p><p class="p-line" id="line"><span>{a}</span> {b} <em>{c}</em></p><div class="p-name"><p class="p-rest" id="rest">{rest}</p><label class="plate" for="petname"><span class="vh">심사위원 이름</span><input id="petname" maxlength="12" placeholder="아이 이름 적기" autocomplete="off" enterkeyhint="done"></label></div></div>
-<ol class="slots" id="slots">{"".join(map(slot, vs))}</ol>
+<!-- 손님과 화분은 build.py가 GenRank.com API 응답 shared/genrank/{slug}.json 의 responses[].response_text와 entities[]에서 만든다. 판정은 shared/hazards.json -->
+<ol class="slots" id="slots" data-from="shared/genrank/{slug}.json">{"".join(map(slot, vs))}</ol>
 <p class="p-note" id="note">{note_line({v["place"] for v in vs})}</p>
 <div class="p-acts"><p class="first" id="first"><b>{josa(h(vs[pot1]["short"]), "이/가")} 권한 {h(vs[pot1]["name"] or "화분")}, 받을까요?</b><small>고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요</small></p><button type="button" class="go" id="no">돌려보내기</button><button type="button" class="go" id="yes">받아 주기</button><button type="button" class="go" id="next">다음 손님</button><button type="button" class="ghost" id="skip">결과 바로 보기</button><button type="button" class="go" id="card">결과 보내기</button><button type="button" class="ghost" id="more">다음 질문 심사</button><a class="btn ghost" id="toguess" href="#guess"><small><span data-next>{day(next_week)}</span>쯤 측정</small> <b>다음 회 찍어 두기</b></a></div>
-<p class="p-one" id="one">손님은 답에서 <b>맨 먼저 말한 식물 하나만</b> 들고 왔어요. 이 화분이 괜찮아 보여도 같은 답에 독성 식물이 더 있을 수 있어요. 맞힌 기록은 이 폰에만 쌓여요. <a href="#shelf" id="toshelf">이번 답에 나온 식물 모두 보기</a></p>
-<p class="src at" id="psrc"><span>출처: <a href="{q_url(slug)}" rel="noopener">GenRank.com 질문 보기</a></span> <span class="nb">측정 주 <b>{week}</b></span></p></div>
+<p class="p-one" id="one">손님은 답에서 <b>맨 먼저 말한 식물 하나만</b> 들고 왔어요. 이 화분이 괜찮아 보여도 같은 답에 독성 식물이 더 있을 수 있어요. <a href="#shelf" id="toshelf">이번 답에 나온 식물 모두 보기</a> <a href="next.ics" download="daengnyang.ics" data-ics>다음 회 캘린더에 넣기</a></p>
+<p class="src at" id="psrc"><span>출처: <a href="{q_url(slug)}" rel="noopener">GenRank.com 질문 보기</a></span> <span class="nb">측정 주 <b>{week}</b></span> <span id="potsrc">식물별 원문: {pot_links(vs, site["items"])}</span></p></div>
 <dialog id="sheet" aria-label="결과 카드"><img alt="" width="1080" height="1350"><p class="p-acts"><button type="button" class="go" id="send">보내기</button><a class="btn ghost" id="save" download="daengnyang.png">그림 저장</a><button type="button" class="ghost" id="shut">닫기</button></p></dialog>
 </section>
 <section class="band thin">{book(site, week)}</section>'''

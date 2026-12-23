@@ -4,7 +4,7 @@
 
 AI가 권한 화분을 집에 들이기 전에 우리 집 고양이나 개가 심사합니다. 첫 화면에서 바로 첫 화분을 고르고, 다음부터는 **폰을 왼쪽으로 기울여 돌려보내거나 오른쪽으로 기울여 받습니다.** 고를 때마다 우리 아이가 정답을 알려 줍니다. 단추와 밀기로도 됩니다. 화분은 GenRank.com이 주마다 재는 실제 AI 답에서 맨 먼저 나온 식물이고, 정답은 독성 자료와 맞춘 것입니다. 집에 있는 식물, 약, 초콜릿도 이름으로 찾아볼 수 있습니다. 수의사 검수 전입니다.
 
-다른 점: 같은 AI 답이라도 우리 집 동물, 몸무게, 고른 질문에 따라 결과가 달라지고, 병원에 말할 문장까지 이어집니다.
+엮은 것: GenRank.com의 AI 답 + ASPCA·NC State·Merck 독성 자료 + 몸무게별 용량 계산 + 폰 기울기 + 병원 전화 문장. 순위만 봐서는 모르는 "이 추천을 **우리 집에** 들여도 되나"를 가립니다. 동물, 몸무게, 질문에 따라 답이 달라집니다.
 
 배포 주소: https://ai-daengnyang.vercel.app
 
@@ -19,7 +19,7 @@ AI가 권한 화분을 집에 들이기 전에 우리 집 고양이나 개가 �
 ## 결과 다음에 할 일, 다시 올 이유
 
 - **할 일**: 같은 답에서 비독성 식물 고르기, 집에 있는 것은 우리 집 목록에 담기, 벌써 먹었으면 병원에 전화해서 말할 문장 복사와 24시 동물병원 찾기, 결과 그림 보내기.
-- **다시 여는 때**: AI에게 식물, 약, 초콜릿을 추천받을 때마다, 그리고 측정마다 새 회가 열릴 때. 내가 맞힌 기록이 폰에 쌓이고, 첫 화면에 남은 질문 수가 뜹니다. 다시 열면 지난번 뒤 새로 나온 이름 가운데 우리 집 동물에게 걸리는 것과 찍어 둔 손님을 맞혔는지가 맨 위에 뜹니다.
+- **다시 여는 때**: AI에게 식물, 약, 초콜릿을 추천받을 때마다, 그리고 측정마다 새 회가 열릴 때. 결과 바로 아래에서 다음 회 날짜를 캘린더에 넣고, 내가 맞힌 기록이 폰에 쌓입니다. 다시 열면 새로 나온 이름 중 우리 집 동물에게 걸리는 것과 찍어 둔 손님의 결과가 맨 위에 뜹니다.
 
 ## 휴대폰
 
@@ -83,16 +83,15 @@ node tests/browser.mjs http://localhost:8000    # 실제로 눌러 보는 확인
 - `GET https://www.genrank.com/api/v2/questions/{slug}/results?language=ko`, 머리말 `Authorization: Bearer $GENRANK_API_KEY`
 - 쓰는 값: `question`, `week_start`, `models[]`, `responses[]`의 `response_text`와 `entities[]`(`name`, `slug`, `rank`)
 - 심사하는 화분, 선반의 이름, 새로 나온 이름, 위의 수는 모두 이 API 응답에서 나옵니다. 코드에 적어 둔 이름이 아닙니다. 독성 판정만 `shared/hazards.json`의 자료를 씁니다.
-- 화면은 받아 둔 응답(`shared/genrank/`)으로 만들고, 새 측정이 나오면 다시 받습니다.
+- 화면은 받아 둔 API 응답(`shared/genrank/`의 JSON 20개)으로 만들고, 새 측정이 나오면 다시 받습니다. 예: `shared/genrank/plants-best-general-3.json`의 `responses[]` → `party.py`의 `first_pick()` → 첫 화면의 "Claude 아레카야자".
 
 | 화면의 자료 | 표시되는 글 | 링크가 가는 주소 | 측정 주 |
 |---|---|---|---|
 | 화분 심사의 여섯 손님 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/plants-best-general-3 | 2026-12-20 |
+| 심사한 식물 하나하나 | 아레카야자, 몬스테라 등 이름 | https://www.genrank.com/ko-kr/e/%EB%AA%AC%EC%8A%A4%ED%85%8C%EB%9D%BC | 2026-12-20 |
 | 독성 식물이 있던 답 70개 | GenRank.com 식물 질문 | https://www.genrank.com/ko-kr/c/animals-plants | 12-06, 12-13, 12-20 |
 | 개업 선물에 맨 먼저 나온 금전수 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/plants-best-general-2 | 12-06, 12-13, 12-20 |
-| 다음 회 예상 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/plants-best-general-3 | 12-06, 12-13, 12-20 |
 | 선반의 두통약 이름 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/health-otc-best-pain-relief | 2026-12-20 |
-| 선반의 다크초콜릿 이름 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/food-chocolate-best-dark-chocolate | 2026-12-20 |
 | 동물을 말한 약 답의 수 | 약 질문 | https://www.genrank.com/ko-kr/c/products-health-otc | 2026-12-20 |
 | 타이레놀 한 알 비교 | GenRank.com에서 타이레놀 보기 | https://www.genrank.com/ko-kr/e/%ED%83%80%EC%9D%B4%EB%A0%88%EB%86%80 | 2026-12-20 |
 
@@ -110,7 +109,6 @@ node tests/browser.mjs http://localhost:8000    # 실제로 눌러 보는 확인
 | 읽지 못했거나 20초 넘게 답이 없음 | "이름 자료를 읽지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요."와 "다시 시도" 단추 | `site.js`의 `loadIndex()` | <img src="assets/shots/state-fail.jpg" width="150" alt="이름 자료를 읽지 못했다는 안내와 다시 시도 단추"> |
 | GenRank.com API 오류로 새 측정을 받지 못함 | "12월 27일 측정을 아직 받지 못했어요. 지금 보이는 것은 12월 20일에 잰 지난 자료예요." 모든 쪽 맨 위 | `static/site.js`의 `#old` | <img src="assets/shots/state-old.jpg" width="150" alt="새 측정을 아직 받지 못했고 지난 자료를 보여 준다는 맨 위 노란 띠"> |
 | 없는 주소 | "주소가 잘렸거나, 새 측정에서 빠진 이름이라 쪽이 없어졌어요. 쪽이 없다고 괜찮은 이름이라는 뜻은 아니에요." | `build.py`의 `lost_page()` | <img src="assets/shots/state-lost.jpg" width="150" alt="없는 주소라는 안내와 이름으로 다시 찾기 단추"> |
-| 받은 목록 주소가 잘림 | "공유 주소가 잘못됐거나 중간에 잘렸습니다. 보낸 분께 주소를 다시 받아 주세요." | `site.js`의 `badLink()` | [열어 보기](https://ai-daengnyang.vercel.app/#list=cat-4:) |
 
 API 오류, 30초 넘는 지연, 빈 답이면 `weekly_update.py`가 지난 자료를 그대로 둡니다. 몸무게가 범위를 벗어났을 때 같은 나머지는 [docs/details.md](docs/details.md#상황마다의-안내)에 있습니다.
 

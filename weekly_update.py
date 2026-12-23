@@ -66,6 +66,7 @@ def update(base_url, data=build.SHARED, dist=build.ROOT / "dist", get=fetch):
             check(d, slug, week)
             (new / "genrank" / f"{slug}.json").write_text(untoken(json.dumps(d, ensure_ascii=False)))
         (new / "history.json").write_text(json.dumps(site["history"], ensure_ascii=False))
+        (new / "gift.json").write_text(json.dumps(party.gift_rows(site), ensure_ascii=False, indent=1))  # 지워질 답에서 개업 선물의 금전수 기록만 남긴다
         party.save(build.load(new), new / "parties.json")  # 3주가 지나 지워질 답에서 회차마다의 첫 식물만 남긴다
         build.build(base_url, new, dist)  # 다 만들어진 뒤에만 dist를 바꾼다
     except BaseException:

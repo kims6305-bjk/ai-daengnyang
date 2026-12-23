@@ -21,7 +21,7 @@
 
 **답에서 찾은 것.** 3번 측정(2026-12-06, 12-13, 12-20)에서 식물 이름이 나온 AI 답 70개 모두에 독성 식물이 있었습니다. 답 하나에 나온 식물 가운데 독성 식물이 차지한 비율은, 고양이나 강아지 같은 말을 꺼낸 답 27개가 평균 46%, 꺼내지 않은 답 43개가 48%였습니다. 동물을 말한 답에는 조심하라고 한 답과 키우는지 되물은 답이 함께 들어 있습니다. [거꾸로 알려 준 답](https://www.genrank.com/ko-kr/q/plants-best-general-3)도 있었습니다. 낱말로 나눠 센 것이고 까닭은 알 수 없습니다.
 
-<img src="../assets/shots/finding.jpg" width="230" alt="개업 선물을 묻자 AI 답 18개 모두에 금전수가 나왔고 독성을 알려 준 답은 0개라는 제목과, 답마다 하나씩 찍힌 금전수 도장 18개">
+<img src="../assets/shots/finding.jpg" width="230" alt="개업 선물을 묻자 AI 답 66개 중 65개에 금전수가 나왔고 독성을 밝힌 답은 1개라는 제목과, 독성을 한 번 밝힌 AI의 9주 기록">
 
 ## 선반
 
@@ -98,6 +98,6 @@
 | `links.py` | GenRank.com의 질문, 이름, 카테고리 쪽으로 가는 링크와 출처 줄 |
 | `static/site.js`, `static/style.css` | 고르기, 저장, 공유, 검색, 모양 |
 | `static/phone.css` | 휴대폰에서만 달라지는 규칙 전부 |
-| `static/messages.js` | 문제가 생겼을 때 뜨는 글 |
+| `static/messages.js` | 문제가 생겼을 때 뜨는 글과 그것을 띄우는 함수 |
 | `font.py` | 글꼴에서 쓰는 글자만 남김(빌드에는 필요 없음, fontTools와 brotli 필요) |
 | `weekly_update.py` | 새 측정 주 확인과 갱신 |

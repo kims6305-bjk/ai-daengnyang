@@ -442,9 +442,6 @@ async function share(what) {
 }
 
 let shared = null;
-function badLink() {
-  if ($("#s-badlink")) { $("#s-badlink").hidden = false; $("#my").scrollIntoView(); } else toast(MSG.badlink.say);
-}
 
 /** 'cat-4', 'dog-30', 'cat-4+dog-5'를 읽는다. 잘못됐거나 범위를 벗어나면 null. */
 function readPets(s) {
@@ -468,12 +465,12 @@ function readHash() {
   if (!/^(list|cat|dog)/.test(hash)) return;
   if (hash.startsWith("list=")) {
     const m = /^list=([^:]*):(.+)$/.exec(hash);
-    if (!m || !$("#my") || (m[1] !== "none" && !readPets(m[1]))) return badLink();
-    try { shared = { who: m[1] === "none" ? null : readPets(m[1]), ids: m[2].split(",").map(decodeURIComponent).filter(Boolean) }; } catch (e) { return badLink(); }
+    if (!m || !$("#my") || (m[1] !== "none" && !readPets(m[1]))) return showBadLink();
+    try { shared = { who: m[1] === "none" ? null : readPets(m[1]), ids: m[2].split(",").map(decodeURIComponent).filter(Boolean) }; } catch (e) { return showBadLink(); }
     return;
   }
   const [who, slug] = hash.split("/"), got = readPets(who);
-  if (!got || (slug && (!$("#q") || ![...$("#q").options].some((o) => o.value === slug)))) return badLink();
+  if (!got || (slug && (!$("#q") || ![...$("#q").options].some((o) => o.value === slug)))) return showBadLink();
   take(got);
   if (slug) { $("#q").value = slug; ask(slug); }
   if ($("#shelf")) requestAnimationFrame(() => $("#shelf").scrollIntoView({ behavior: "instant" })); // 이 주소는 집들이가 아니라 선반의 결과다
@@ -496,7 +493,7 @@ function renderMy() {
   if (!index) return;
   if (shared) {
     const known = shared.ids.filter(itemOf);
-    if (!known.length) { shared = null; return badLink(); }
+    if (!known.length) { shared = null; return showBadLink(); }
     $("#s-shared").hidden = false;
     const lost = shared.ids.length - known.length;
     $("#s-shared span").textContent = `받은 목록 ${known.length}개: ${known.map((id) => itemOf(id).label).join(", ")}.${lost ? ` ${lost}개는 찾지 못했습니다.` : ""}`;
@@ -525,14 +522,13 @@ function renderNews() {
 // ---------- 이름 찾기 ----------
 /** 띄어쓰기와 대소문자를 지우고, 흔한 다른 표기를 한 가지로 모은다. */
 const canon = (s) => (index ? index.spell : []).reduce((t, [a, b]) => t.split(a).join(b), s.toLowerCase().replace(/\s+/g, ""));
-function state(name) { $$("#load [data-s]").forEach((p) => (p.hidden = p.dataset.s !== name)); }
 
 function search() {
   const word = canon($("#s").value);
   if (!index) return;
   const hits = !word ? [] : index.items.filter((i) => [i.label, ...i.names, i.sci || "", i.product || ""].some((n) => canon(n).includes(word) || n.toLowerCase().includes($("#s").value.trim().toLowerCase())))
     .sort((a, b) => !a.kind - !b.kind || canon(a.label).indexOf(word) - canon(b.label).indexOf(word)).slice(0, 8);
-  state(!word ? "" : !hits.length ? "empty" : hits.some((i) => i.kind) ? "" : "part");
+  showState(!word ? "" : !hits.length ? "empty" : hits.some((i) => i.kind) ? "" : "part");
   $("#found").innerHTML = hits.map((i) => {
     const same = (i.differs || []).length ? `<p class="same">${art("label", "mini")}AI가 말한 이름과 같은 제품인지 포장을 확인하세요.</p>` : "";
     const note = i.choco ? `<p>${esc(DATA.ref.choco.head)} ${esc(DATA.ref.choco.rest)}</p>` : verdictHTML(i);
@@ -541,14 +537,13 @@ function search() {
   saveButtons();
 }
 
-function loadIndex() {
-  state("loading");
-  const stop = new AbortController();
-  const slow = setTimeout(() => state("slow"), 4000), late = setTimeout(() => stop.abort(), 20000); // 20초가 지나면 그만 기다리고 다시 시도를 권한다
-  fetch(`${UP}data/index.json`, { signal: stop.signal }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then((d) => { index = d; search(); renderMy(); names(); script(); })
-    .catch(() => { index = null; state("fail"); })
-    .finally(() => { clearTimeout(slow); clearTimeout(late); });
+async function loadIndex() {
+  index = await readOrTell(`${UP}data/index.json`); // 느림, 실패, 다시 시도는 messages.js가 띄운다
+  if (!index) return;
+  search();
+  renderMy();
+  names();
+  script();
 }
 
 // ---------- 병원에 말할 문장 ----------
@@ -661,13 +656,7 @@ function nextSunday() {
 }
 
 // ---------- 시작 ----------
-// 측정일은 일요일, 갱신은 월요일. 화요일까지 새 자료가 없으면 지난 자료라고 알린다
-$("#old").hidden = Date.now() < new Date(`${DATA.week}T00:00:00`).getTime() + 9 * 864e5;
-if (!$("#old").hidden) {
-  const ko = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`, d = new Date(`${DATA.week}T00:00:00`), week = ko(d);
-  d.setDate(d.getDate() + 7);
-  $("#old").innerHTML = `${MSG.old.say.replace("{next}", ko(d)).replace("{week}", week)} <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com에서 최신 답 보기</a>`;
-}
+showOld(DATA.week);
 if (!$("#old").hidden && $("#week")) $("#week h2").firstChild.nodeValue = $("#week h2").firstChild.nodeValue.replace("이번 주", `${+DATA.week.slice(5, 7)}월 ${+DATA.week.slice(8)}일에`); // 지난 자료를 "이번 주"라고 부르지 않는다
 if (matchMedia("(max-width: 899px)").matches) $$("details[data-fold]").forEach((d) => (d.open = false)); // 좁은 화면에서는 자세한 것을 접어 둔다
 names();

@@ -22,6 +22,7 @@ await phone.tap("#skip");
 await phone.waitForSelector("#party[data-step=done]");
 await phone.waitForTimeout(500);
 await phone.screenshot(jpg("assets/shots/party-done.jpg"));
+await phone.evaluate(() => { vs.forEach((v, i) => (picks[i] = true)); naming(); });
 await phone.tap("#card");
 await phone.waitForSelector("#sheet[open]");
 await phone.waitForTimeout(400);
@@ -57,6 +58,16 @@ await phone.goto(base + "/?again");
 await phone.waitForSelector("#news:not([hidden])");
 await phone.screenshot(jpg("assets/shots/phone-again.jpg"));
 
+// 기울이기를 거절했을 때
+{
+  const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ko-KR" })).newPage();
+  await p.addInitScript(() => { DeviceOrientationEvent.requestPermission = async () => "denied"; });
+  await ready(p, "/");
+  await p.tap("#no");
+  await p.waitForFunction(() => document.querySelector("#now .nth")?.textContent.startsWith("2") && document.querySelector("#now .because").textContent.includes("기울이기를 쓸 수 없"));
+  await p.waitForTimeout(700);
+  await p.screenshot(jpg("assets/shots/state-tilt.jpg"));
+}
 // 상태 안내 다섯 가지. 상황을 일부러 만들어 찍는다
 const INDEX = "**/data/index.json", shot = (name) => phone.screenshot(jpg(`assets/shots/state-${name}.jpg`));
 const find = () => phone.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector("#my").offsetTop - 44); });

@@ -361,15 +361,18 @@ def test_next_day_is_the_same_everywhere(site, dist, pages):
 
 
 @THREE_WEEKS
-def test_gift_stamps_match_the_raw_answers(pages):
-    """첫머리의 '18개 모두, 독성을 알린 답 0개, 동물 1개'를 원문에서 따로 센다."""
+def test_gift_record_matches_the_raw_answers(site, pages):
+    """원문이 남아 있는 3주는 손으로 다시 세고, 9주를 합친 수가 화면의 두 곳에 같게 나오는지 본다."""
     texts = [r["response_text"] for raw in raw_weeks().values() for r in raw["plants-best-general-2"]["responses"]]
-    got = (len(texts), sum("금전수" in t for t in texts), sum(bool(re.search("독성|유독", t)) for t in texts), sum(bool(re.search("고양이|강아지|반려", t)) for t in texts))
-    assert got == (18, 18, 0, 1)
-    box = re.search(r'id="found-out".*?</section>', pages[""], re.S).group(0)
-    assert not re.search("Claude|Gemini|GPT|Naver", re.search(r'<table class="stamps">.*?</table>', box, re.S).group(0))  # AI끼리 견주는 표가 아니다
-    assert box.count("<b>금전수</b>") == 18 and box.count("<small>동물 언급</small>") == 1
-    assert "개업 선물을 묻자 AI 답 18개 모두에 금전수가 나왔어요. 독성을 알려 준 답은 0개 예요" in squeeze(box) and "동물 얘기를 꺼낸 답은 1개였어요" in squeeze(box)
+    assert (len(texts), sum("금전수" in t for t in texts), sum(bool(re.search("독성|유독", t)) for t in texts)) == (18, 18, 0)
+    rows, f = party.gift_rows(site), party.gift_fact(site)
+    assert all([sum(c[k] for c in rows[w].values()) for k in (0, 1)] == [6, 0] for w in list(rows)[-3:])
+    assert (len(rows), f["all"], f["n"], f["told"], f["week"], f["after"]) == (9, 66, 65, 1, "2026-11-01", 7)
+    box, note = (squeeze(re.search(rf'id="{i}".*?</section>', pages[""], re.S).group(0)) for i in ("found-out", "letter"))
+    assert "AI 답 66개 중 65개에 금전수가 나왔어요. 독성을 밝힌 답은 1개 예요" in box and "그 뒤 7번은 금전수를 다시 말하면서도" in box
+    assert "AI 답 66개 중 65개에 금전수가 나왔습니다" in note and "독성을 밝힌 답은 11월 1일 GPT의 답 1개였습니다" in note and "수의사 검수 전" in note
+    toxic = {i["label"] for i in site["items"].values() if i.get("status") != "not_toxic"}
+    assert all(party.swaps(site, s) and not toxic & set(party.swaps(site, s)) for s in party.SHORT_Q)
 
 
 def test_readme_phone_rules_are_the_real_ones():

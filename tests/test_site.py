@@ -312,7 +312,7 @@ def test_weeks_move_back_one_step(copy_of):
                        ("2027-01-10", [{"2027-01-10"}, {"2027-01-03"}, {"2026-12-27"}])):
         assert weekly_update.update(BASE, data, dist, fake(data, week)) and weeks() == want
     assert all(len(list((data / name).glob("*.json"))) == 20 for name in folders)
-    assert sorted(p.name for p in data.iterdir()) == [*folders, "hazards.json", "history.json", "parties.json", "quotes.json"]  # 6차: 집들이 회차 기록과 원문 인용이 늘었다
+    assert sorted(p.name for p in data.iterdir()) == [*folders, "gift.json", "hazards.json", "history.json", "parties.json", "quotes.json"]  # 6차: 집들이 회차 기록과 원문 인용이 늘었다
     assert list(build.load(data)["weeks"]) == ["2026-12-27", "2027-01-03", "2027-01-10"]
     before = snapshot(data, dist)
     with pytest.raises(OSError):

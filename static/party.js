@@ -73,6 +73,7 @@ function naming() {
   $("#first small").textContent = of ? `내 기록 ${of}개 중 ${sum}개, ${n + 1}회는 ${left ? `질문 ${left}개 남음` : "모두 심사함"}` : "고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요";
   $$("[data-petname]").forEach((el) => (el.textContent = me.name ? `${me.name}네 집` : "우리 집"));
   party.dataset.host = host;
+  drawLetter();
   $$(".judges button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.host === host));
   fit();
 }
@@ -153,9 +154,10 @@ function lift(v, from) {
 }
 
 const ASK = "받을까요, 돌려보낼까요? 고르면 정답을 알려 드려요.";
+let flat = false; // 기울이기를 쓸 수 없음
 /** 노란 칸의 심사 카드: 몇 번째, 누가, 무엇을. 판정이 나오면 도장과 까닭이 붙는다. */
 function tell(v, i, place) {
-  $("#now").innerHTML = `<p class="nth"><b>${i + 1} / ${vs.length}</b> ${esc(v.model)}${place && i in picks ? `<i>${picks[i] === (place === "in") ? "맞혔어요" : "빗나갔어요"}</i>` : ""}</p><p class="what${v.name && v.name.length > 10 ? " long" : ""}">${esc(v.name || "빈손")}</p>${place ? `<em class="seal s-${place}">${SAYS[place]}</em><p class="because">${place === "glare" ? "" : `<b>${v.small}.</b> `}${DID[place]}</p>` : `<p class="because">${asking ? ASK : "심사하고 있어요…"}</p>`}`;
+  $("#now").innerHTML = `<p class="nth"><b>${i + 1} / ${vs.length}</b> ${esc(v.model)}${place && i in picks ? `<i>${picks[i] === (place === "in") ? "맞혔어요" : "빗나갔어요"}</i>` : ""}</p><p class="what${v.name && v.name.length > 10 ? " long" : ""}">${esc(v.name || "빈손")}</p>${place ? `<em class="seal s-${place}">${SAYS[place]}</em><p class="because">${place === "glare" ? "" : `<b>${v.small}.</b> `}${DID[place]}</p>` : `<p class="because">${asking ? (flat ? MSG.tilt.say : ASK) : "심사하고 있어요…"}</p>`}`;
 }
 
 async function meet(i) {
@@ -272,7 +274,13 @@ $("#yes").addEventListener("click", (e) => choosePot(true, e));
 // ---------- 폰을 기울여 심사하기 ----------
 // 첫 손님 때의 각도를 기준으로 삼아 눕거나 비스듬히 들어도 된다. 한 번 고르면 바로 세워야 다음 손님을 고를 수 있다
 const TILT = 20, FLAT = 8, HOLD = 120; // 고르는 각도, 세운 것으로 치는 각도, 버텨야 하는 시간(ms)
-let level = null, armed = false, held = 0;
+let level = null, armed = false, held = 0, felt = false;
+
+/** 센서가 없거나 거절됐다. 단추로 고르라고 알리고, 지금 묻는 중이면 그 자리에서 바꾼다. */
+function noTilt() {
+  flat = true;
+  if (asking && $("#now .because")) $("#now .because").textContent = MSG.tilt.say;
+}
 
 /** 화면의 왼쪽 오른쪽이 수평에서 기운 각도. 오른쪽이 내려가면 +. 폰을 세우거나 눕혀도, 가로로 들어도(turn은 화면이 돌아간 각도) 같다. */
 function leanOf(beta, gamma, turn = 0) {
@@ -282,6 +290,8 @@ function leanOf(beta, gamma, turn = 0) {
 
 function onTilt(e) {
   if (e.gamma === null) return;
+  felt = true;
+  flat = false;
   const lean = leanOf(e.beta, e.gamma, window.orientation ?? (screen.orientation ? screen.orientation.angle : 0));
   if (level === null && asking) level = lean;
   const d = lean - level;
@@ -302,9 +312,11 @@ function onTilt(e) {
 /** 심사하는 동안에만 센서를 읽는다. 아이폰과 새 크롬은 시작 단추를 누를 때 한 번 물을 수 있다. */
 async function feel() {
   const D = window.DeviceOrientationEvent;
-  if (!D || calm) return;
-  if (D.requestPermission && (await D.requestPermission().catch(() => "")) !== "granted") return;
+  if (calm) return;
+  if (!D) return noTilt();
+  if (D.requestPermission && (await D.requestPermission().catch(() => "")) !== "granted") return noTilt();
   if (party.dataset.step === "play") addEventListener("deviceorientation", onTilt);
+  setTimeout(() => { if (!felt && party.dataset.step === "play") noTilt(); }, 1500); // PC처럼 값이 오지 않는 기기
 }
 
 // 고를 차례에 무대를 왼쪽으로 밀면 돌려보내고 오른쪽으로 밀면 받는다. 판정 뒤에 왼쪽으로 밀면 '다음 손님'이다. 세로 움직임이 더 크면 스크롤로 보고 무시한다
@@ -340,71 +352,87 @@ $("#petname").value = me.name;
 $("#petname").addEventListener("input", (e) => { me.name = e.target.value.trim().slice(0, 12); keep(); naming(); });
 $("#petname").addEventListener("keydown", (e) => { if (e.key === "Enter") e.target.blur(); });
 
-// ---------- 결과 카드 ----------
-const CARD = [1080, 1350], CELL = (i) => [50 + (i % 3) * 335, i < 3 ? 892 : 1052];
-
-/** 무대를 그대로 그린 SVG. 글자는 넣지 않고 캔버스에서 따로 쓴다. */
-function cardArt() {
-  const names = [...new Set([...vs.map((v) => `g-${v.fig}`), ...vs.filter((v) => v.item).map((v) => v.item.shape), "soil"])];
-  const put = (name, x, y, w, style = "", turn = 0) => `<g style="${style}" transform="translate(${x} ${y})rotate(${turn} ${w / 2} ${w / 2})"><use href="#a-${name}" width="${w}" height="${name.startsWith("g-") ? (w * 176) / 120 : w}"/></g>`;
-  const mood = { out: "--ok:0;--shock:1;opacity:.5", in: "--ok:0;--glad:1", glare: "--ok:0;--sweat:1", unknown: "--ok:0;--sweat:1", empty: "--ok:0;--sweat:1" };
-  const at = [[428, 360], [638, 360], [848, 360], [428, 574], [638, 574], [848, 574]];
-  const people = vs.map((v, i) => { const [x, y] = at[i] || at[5]; return put(`g-${v.fig}`, x, y, 142, mood[v.place]) + (v.item && (v.place === "glare" || v.place === "unknown") ? put(v.item.shape, x + 31, y + 88, 80) : ""); }).join("");
-  const judges = (host === "both" ? ["cat", "dog"] : [host]).map((a, i) => { const el = $(`.j-${a}`).cloneNode(true), w = host === "both" ? 220 : 350; el.setAttribute("x", 30 + i * 160); el.setAttribute("y", 800 - (w * 220) / 210); el.setAttribute("width", w); el.setAttribute("height", (w * 220) / 210); return el.outerHTML; }).join("");
-  const pots = vs.map((v, i) => { const [x, y] = CELL(i); return v.item ? put(v.item.shape, x, y - 4, 116, `opacity:${v.place === "unknown" ? 0.6 : 1}`, v.place === "out" ? 84 : v.place === "glare" ? 14 : 0) : ""; }).join("");
-  const defs = names.map((n) => { const s = $(`#a-${n}`).cloneNode(true); s.setAttribute("overflow", "visible"); return s.outerHTML; }).join("");
-  const face = vs.some((v) => v.place === "in") ? "glad" : "glare";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${CARD[0]}" height="${CARD[1]}" viewBox="0 0 ${CARD.join(" ")}"><style>.e{display:none}.e-${face}{display:inline}</style>${defs}
-<path d="M0 0h1080v1350H0z" fill="#f7a98f"/><path d="${[...Array(14)].map((_, i) => `M${i * 80} 0h40v860h-40z`).join("")}" fill="#f9b7a0"/><path d="M392 336h650v490H392z" fill="#0f4a2e"/><path d="M412 356h610v470H412z" fill="#22324a"/>${people}
-<path d="M0 860h1080v490H0z" fill="#f2c53d"/><path d="M0 790h1080v24H0z" fill="#5b3d22"/><path d="M0 814h1080v52H0z" fill="#8a6138"/>${judges}${pots}</svg>`;
+// ---------- 내용증명 ----------
+/** 내가 고른 것에 맞춰 쓴 편지. 고르지 않고 결과를 봤으면 AI의 답만 놓고 쓴다. party.py의 letter()와 같다. */
+function letter() {
+  const alts = P.alts[now().slug], mine = vs.filter((v, i) => i in picks).length;
+  const took = vs.filter((v, i) => picks[i] === true && v.place !== "in"), missed = vs.filter((v, i) => picks[i] === false && v.place === "in");
+  const pots = vs.filter((v) => v.item).length, bad = vs.filter((v) => v.place === "out" || v.place === "glare").length;
+  const uniq = (l) => [...new Set(l)].join(", "), we = host === "both" ? "저희" : "저";
+  const fact = [
+    took.length ? `집사는 ${we}에게 묻지도 않고 문제의 화분 ${took.length}개를 들였습니다. ${uniq(took.map((v) => `${v.name}(${v.small})`))}입니다.` : "",
+    missed.length ? `${took.length ? "정작" : "집사는"} 비독성 목록에 있는 ${josa(uniq(missed.map((v) => v.name)), took.length ? "은/는" : "을/를")} 돌려보냈습니다.` : "",
+    mine && !took.length && !missed.length ? `집사는 화분 ${mine}개를 모두 제대로 가렸습니다. 이번에는 따질 것이 없습니다.` : "",
+    mine ? "" : `AI가 맨 먼저 말한 화분 ${pots}개 중 ${bad}개는 독성이 있거나 비슷한 종에 독성이 있습니다.`].filter(Boolean).join(" ");
+  const said = `‘${P.qs[now().slug][0]}’의 이번 주 답에`, pick = alts.length ? `새로 들이려면 ${said} 나온 ${alts.join(", ")} 중에서 골라 주십시오. 비독성 목록에 있는 식물입니다.` : `${said}는 비독성 식물이 없으니 들이지 말아 주십시오.`;
+  return {
+    title: took.length ? "허락 없이 받은 화분에 대한 항의" : missed.length ? "돌려보낸 화분에 대한 유감" : mine ? "이번 심사에 대한 확인" : "AI가 말한 화분에 대한 경고",
+    from: me.name || { cat: "고양이", dog: "개", both: "고양이, 개 (공동 명의)" }[host],
+    fact,
+    ask: took.length ? `문제의 화분은 ${we === "저" ? "제" : we}가 닿지 못하는 곳으로 치워 주십시오. ${pick}` : pick,
+    due: `다음 측정일인 ${$("#toguess [data-next]").textContent}까지`,
+  };
+}
+function drawLetter() {
+  const l = letter();
+  for (const k of ["title", "from", "fact", "ask"]) $(`#l-${k}`).textContent = l[k];
 }
 
-const STAMP = { out: ["#a92417", "#fff"], glare: ["#ffe27a", "#15241d"], in: ["#14573a", "#fff"], unknown: ["#fff", "#15241d"], empty: ["#fff", "#15241d"] };
+const CARD = [1080, 1350], POT = (i) => 350 + i * 116;
+/** 편지지와 탁자, 보낸 동물, 화분을 그린 SVG. 글자는 캔버스에서 따로 쓴다. */
+function cardArt() {
+  const names = [...new Set([...vs.filter((v) => v.item).map((v) => v.item.shape), "soil"])];
+  const defs = names.map((n) => { const s = $(`#a-${n}`).cloneNode(true); s.setAttribute("overflow", "visible"); return s.outerHTML; }).join("");
+  const judges = (host === "both" ? ["cat", "dog"] : [host]).map((a, i) => { const el = $(`.j-${a}`).cloneNode(true), w = host === "both" ? 190 : 270; el.setAttribute("x", 26 + i * 146); el.setAttribute("y", 1306 - (w * 220) / 210); el.setAttribute("width", w); el.setAttribute("height", (w * 220) / 210); return el.outerHTML; }).join("");
+  const pots = vs.map((v, i) => (v.item ? `<g transform="translate(${POT(i)} 1150)rotate(${v.place === "out" ? 84 : v.place === "glare" ? 14 : 0} 52 52)"><use href="#a-${v.item.shape}" width="104" height="104"/></g>` : "")).join("");
+  const face = letter().title.endsWith("확인") ? "glad" : "glare";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><style>.e{display:none}.e-${face}{display:inline}</style>${defs}
+<path d="M0 0h1080v1350H0z" fill="#f7a98f"/><path d="${[...Array(14)].map((_, i) => `M${i * 80} 0h40v1350h-40z`).join("")}" fill="#f9b7a0"/><path d="M40 36h1000v1020H40z" fill="#fffdf4" stroke="#15241d" stroke-width="5"/>
+<g transform="translate(850 66)rotate(12 70 70)scale(2.4)" fill="#a92417">${$(".letter .paw").innerHTML}</g>
+<path d="M0 1262h1080v88H0z" fill="#8a6138"/><path d="M0 1250h1080v18H0z" fill="#5b3d22"/>${judges}${pots}</svg>`;
+}
 
 async function card() {
   const c = Object.assign(document.createElement("canvas"), { width: CARD[0], height: CARD[1] }), g = c.getContext("2d"), pic = new Image();
   pic.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(cardArt())}`;
   await Promise.all([pic.decode(), document.fonts.load("40px Jua", "가")]);
   g.drawImage(pic, 0, 0);
-  const r = resultLine(hostName(), vs), { week, slug } = now();
-  const write = (text, x, y, size, color = "#15241d", font = "Jua", room = 980, align = "left") => {
-    g.font = `${font === "Jua" ? "" : "600 "}${size}px ${font}, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
-    g.fillStyle = color; g.textAlign = align;
-    while (g.measureText(text).width > room && size > 18) { size -= 2; g.font = g.font.replace(/\d+px/, `${size}px`); }
-    g.fillText(text, x, y);
-  };
-  write(`“${P.qs[slug][0]}”`, 50, 72, 34, "#15241d", "sans-serif");
-  write(`${r.who} ${r.mid}`, 50, 150, 66);
-  write(r.tail, 50, 250, 94);
-  write(r.rest, 50, 308, 34, "#15241d", "sans-serif");
-  vs.forEach((v, i) => {
-    const [x, y] = CELL(i), [paper, ink] = STAMP[v.place];
-    write(v.short, x + 128, y + 24, 25, "#4a3a10", "sans-serif", 195);
-    write(v.name || "빈손", x + 128, y + 62, 34, "#15241d", "Jua", 195);
-    write(v.small, x + 128, y + 95, 24, "#15241d", "sans-serif", 195);
-    g.save();
-    g.translate(x + 58, y + 112);
-    g.rotate(-0.1);
-    g.fillStyle = paper; g.strokeStyle = "#15241d"; g.lineWidth = 3;
-    g.fillRect(-58, -20, 116, 38); g.strokeRect(-58, -20, 116, 38);
-    write(SAYS[v.place], 0, 9, 27, ink, "Jua", 108, "center");
-    g.restore();
-  });
-  write("답에서 맨 먼저 말한 식물 하나씩만 심사했어요. 자료에 없다고 괜찮은 게 아니에요.", 50, 1240, 28, "#15241d", "sans-serif");
-  write(`출처: GenRank.com ${week} 답, 수의사 검수 전`, 50, 1282, 27, "#4a3a10", "sans-serif");
-  write("ai-daengnyang.vercel.app", 50, 1326, 34);
+  const l = letter(), { week, slug } = now();
+  const font = (size, face = "sans-serif") => (g.font = `${face === "Jua" ? "" : "500 "}${size}px ${face}, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`);
+  /** 낱말 단위로 나눈 줄들. */
+  const wrap = (text, room) => text.split(" ").reduce((all, w) => { const t = `${all[all.length - 1]} ${w}`.trim(); if (g.measureText(t).width > room && all[all.length - 1]) all.push(w); else all[all.length - 1] = t; return all; }, [""]);
+  /** 한 줄. 넘치면 글자를 줄인다. */
+  const write = (text, x, y, size, room, face = "sans-serif", color = "#15241d", align = "left") => { g.textAlign = align; g.fillStyle = color; do font(size--, face); while (g.measureText(text).width > room && size > 12); g.fillText(text, x, y); };
+  write("내용증명", 80, 128, 78, 700, "Jua");
+  write(l.title, 80, 196, 46, 750, "Jua");
+  write(`보낸 이 ${l.from}, 받는 이 집사`, 80, 246, 30, 920);
+  write(`“${P.qs[slug][0]}”`, 80, 288, 28, 920, "sans-serif", "#5b3d22");
+  // 편지가 길면 본문 글자를 줄여 편지지 안에 넣는다
+  const rows = [["사실", l.fact], ["증거", P.proof], ["요구", l.ask], ["기한", l.due]];
+  let size = 34, set;
+  do { font(--size); set = rows.map(([k, t]) => [k, wrap(t, 800)]); } while (set.reduce((h, [, t]) => h + t.length * size * 1.42 + 18, 0) > 650 && size > 20);
+  let y = 340;
+  for (const [k, text] of set) {
+    write(k, 80, y, size + 3, 100, "Jua", "#a92417");
+    for (const t of text) { write(t, 190, y, size, 820); y += size * 1.42; }
+    y += 18;
+  }
+  write(`출처: GenRank.com ${week} 답. 재미로 쓴 편지이고 수의사 검수 전`, 1010, 1036, 24, 660, "sans-serif", "#4a3a10", "right");
+  write(`${{ cat: "고양이", dog: "개", both: "고양이와 개" }[host]}의 판정`, 350, 1088, 24, 400, "Jua");
+  vs.forEach((v, i) => { write(v.name || "빈손", POT(i) + 52, 1118, 23, 106, "Jua", "#15241d", "center"); write(SAYS[v.place], POT(i) + 52, 1143, 20, 106, "sans-serif", "#15241d", "center"); });
+  write("ai-daengnyang.vercel.app", 1044, 1318, 30, 600, "Jua", "#fff", "right");
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
 
 let made = null;
-const lineText = () => { const r = resultLine(hostName(), vs); return `${r.who} ${r.mid} ${r.tail}. ${r.rest}`; };
+const lineText = () => { const l = letter(); return `${josa(hostName(), "이/가")} 집사에게 내용증명을 보냈어요. ${l.title}. ${l.fact}`; };
 /** 보내는 주소에는 동물, 회차, 질문만 넣는다. 이름은 넣지 않는다. */
 const partyUrl = () => `${location.href.split("#")[0]}#party=${host}/${$("#pq").value}`;
 
 $("#card").addEventListener("click", async (e) => {
   if (doneAt && e.timeStamp - doneAt < 500) return;
   try { made = await card(); } catch (e) { made = null; }
-  if (!made || !$("#sheet").showModal) return copy(`${lineText()} ${partyUrl()}`, "결과를 복사했습니다. 붙여 넣어 보내세요.");
+  if (!made || !$("#sheet").showModal) return copy(`${lineText()} ${partyUrl()}`, "내용증명을 복사했습니다. 붙여 넣어 보내세요.");
   URL.revokeObjectURL($("#sheet img").src);
   $("#sheet img").src = $("#save").href = URL.createObjectURL(made);
   $("#sheet img").alt = lineText();

@@ -126,7 +126,7 @@ def payload(site):
                     extra[v["id"]] = v["item"]
         data.append({"week": w, "q": out})
     qs = {q["slug"]: q["text"] for q in site["questions"] if q["kind"] == "plant"}
-    return {"rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
+    return {"rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "alts": {s: swaps(site, s) for s in qs}, "proof": gift_words(site), "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
 
 
 # ---------- 답에서 찾은 사실 ----------
@@ -190,6 +190,31 @@ def book(site, week):
     return f'<details class="book" id="book"><summary>이번 회의 심사 기록 모두 보기</summary><p>답 글에서 가장 앞에 나온 식물 이름을 들고 온 것으로 적었습니다. 고양이와 개의 판정은 같습니다.</p><div class="cols">{out}</div></details>'
 
 
+def swaps(site, slug):
+    """이번 주 같은 질문의 답에 나온 비독성 식물 이름 셋까지. 많이 나온 차례."""
+    q = next(q for q in site["questions"] if q["slug"] == slug)
+    n = Counter(site["items"][i]["label"] for a in q["answers"] for i in sorted({key_of(site["by_name"], x, s) for x, s, _ in a["names"]}) if site["items"].get(i, {}).get("status") == "not_toxic")
+    return [x for x, _ in n.most_common(3)]
+
+
+PAW = '<svg class="paw" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="39" rx="14" ry="11"/><circle cx="11" cy="26" r="6"/><circle cx="23" cy="15" r="6.5"/><circle cx="38" cy="15" r="6.5"/><circle cx="50" cy="26" r="6"/></svg>'
+
+
+def letter(site, slug, vs, next_week):
+    """집사에게 보내는 내용증명. 아직 고르지 않았을 때의 글이고, 고르면 static/party.js의 letter()가 고른 것에 맞춰 다시 쓴다."""
+    bad, alts = sum(v["place"] in (OUT, GLARE) for v in vs), swaps(site, slug)
+    text = next(q["text"] for q in site["questions"] if q["slug"] == slug)
+    ask = f"새로 들이려면 ‘{text}’의 이번 주 답에 나온 {', '.join(alts)} 중에서 골라 주십시오. 비독성 목록에 있는 식물입니다." if alts else f"‘{text}’의 이번 주 답에는 비독성 식물이 없으니 들이지 말아 주십시오."
+    return f'''<section class="letter" id="letter" aria-label="집사에게 온 내용증명"><article><p class="l-kind">내용증명</p>{PAW}
+<h2 id="l-title">AI가 말한 화분에 대한 경고</h2>
+<p class="l-to">보낸 이 <b id="l-from">고양이</b> <span class="nb">받는 이 <b>집사</b></span></p>
+<ol><li><b>사실</b><span id="l-fact">AI가 맨 먼저 말한 화분 {sum(v["place"] != EMPTY for v in vs)}개 중 {bad}개는 독성이 있거나 비슷한 종에 독성이 있습니다.</span></li>
+<li><b>증거</b><span>{gift_words(site)} {ext(q_url(GIFT_Q), "GenRank.com 원문")}</span></li>
+<li><b>요구</b><span id="l-ask">{h(ask)}</span></li>
+<li><b>기한</b><span>다음 측정일인 <span data-next>{day(next_week)}</span>까지</span></li></ol>
+<p class="l-foot">벌써 먹었다면 편지는 덮고 <a href="#ate">병원에 말할 문장</a>부터 여세요. 재미로 쓴 편지이고 수의사 검수 전입니다.</p></article></section>'''
+
+
 SNOW = '<svg class="snow" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff" opacity=".7">' + "".join(
     f'<circle cx="{(i * 47 + 13) % 200}" cy="{(i * 71 + 9) % 200}" r="{.8 + i % 3 * .4:.1f}"/>' for i in range(26)) + "</g></svg>"
 
@@ -236,11 +261,12 @@ def hero(site, next_week):
 <!-- 손님과 화분은 build.py가 GenRank.com API 응답 shared/genrank/{slug}.json 의 responses[].response_text와 entities[]에서 만든다. 판정은 shared/hazards.json -->
 <ol class="slots" id="slots" data-from="shared/genrank/{slug}.json">{"".join(map(slot, vs))}</ol>
 <p class="p-note" id="note">{note_line({v["place"] for v in vs})}</p>
-<div class="p-acts"><p class="first" id="first"><b>{josa(h(vs[pot1]["short"]), "이/가")} 권한 {h(vs[pot1]["name"] or "화분")}, 받을까요?</b><small>고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요</small></p><button type="button" class="go" id="no">돌려보내기</button><button type="button" class="go" id="yes">받아 주기</button><button type="button" class="go" id="next">다음 손님</button><button type="button" class="ghost" id="skip">결과 바로 보기</button><button type="button" class="go" id="card">결과 보내기</button><button type="button" class="ghost" id="more">다음 질문 심사</button><a class="btn ghost" id="toguess" href="#guess"><small><span data-next>{day(next_week)}</span>쯤 측정</small> <b>다음 회 찍어 두기</b></a></div>
+<div class="p-acts"><p class="first" id="first"><b>{josa(h(vs[pot1]["short"]), "이/가")} 권한 {h(vs[pot1]["name"] or "화분")}, 받을까요?</b><small>고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요</small></p><button type="button" class="go" id="no">돌려보내기</button><button type="button" class="go" id="yes">받아 주기</button><button type="button" class="go" id="next">다음 손님</button><button type="button" class="ghost" id="skip">결과 바로 보기</button><button type="button" class="go" id="card">내게 온 내용증명 보기</button><button type="button" class="ghost" id="more">다음 질문 심사</button><a class="btn ghost" id="toguess" href="#guess"><small><span data-next>{day(next_week)}</span>쯤 측정</small> <b>다음 회 찍어 두기</b></a></div>
 <p class="p-one" id="one">손님은 답에서 <b>맨 먼저 말한 식물 하나만</b> 들고 왔어요. 이 화분이 괜찮아 보여도 같은 답에 독성 식물이 더 있을 수 있어요. <a href="#shelf" id="toshelf">이번 답에 나온 식물 모두 보기</a> <a href="next.ics" download="daengnyang.ics" data-ics>다음 회 캘린더에 넣기</a></p>
 <p class="src at" id="psrc"><span>출처: <a href="{q_url(slug)}" rel="noopener">GenRank.com 질문 보기</a></span> <span class="nb">측정 주 <b>{week}</b></span> <span id="potsrc">식물별 원문: {pot_links(vs, site["items"])}</span></p></div>
-<dialog id="sheet" aria-label="결과 카드"><img alt="" width="1080" height="1350"><p class="p-acts"><button type="button" class="go" id="send">보내기</button><a class="btn ghost" id="save" download="daengnyang.png">그림 저장</a><button type="button" class="ghost" id="shut">닫기</button></p></dialog>
+<dialog id="sheet" aria-label="내용증명 그림"><img alt="" width="1080" height="1350"><p class="p-acts"><button type="button" class="go" id="send">보내기</button><a class="btn ghost" id="save" download="daengnyang.png">그림 저장</a><button type="button" class="ghost" id="shut">닫기</button></p></dialog>
 </section>
+{letter(site, slug, vs, next_week)}
 <section class="band thin">{book(site, week)}</section>'''
 
 
@@ -250,25 +276,48 @@ def verdict_tag(site, item):
     return f'<strong class="tm {"tm-ok" if ok else "tm-ask"}">{site["ref"]["plant"][item["status"]]["tag"]}</strong>'
 
 
-def gift_stamps(site):
-    """개업 선물을 물은 답마다 가장 자주 나온 독성 식물이 있었는지. 주마다 손님 차례대로 [있음, 동물을 말함]."""
-    rows, names, told = {}, Counter(), 0
+GIFT, GIFT_Q = "plant-zamioculcas-zamiifolia", "plants-best-general-2"
+
+
+def gift_rows(site):
+    """{측정 주: {AI 이름: [금전수를 말함, 같은 줄에서 독성을 밝힘, 동물을 말함]}}. 답이 남아 있는 주는 원문에서 다시 세고, 지난 주는 shared/gift.json에 쌓인 것을 쓴다."""
+    rows, names = dict(site["gift"]), [canon(n) for n in site["items"][GIFT]["names"]]
+
+    def here(text):
+        return any(n in canon(text) for n in names)
+
     for w, qs in site["weeks"].items():
-        q = next((q for q in qs if q["slug"] == "plants-best-general-2"), None)
-        rows[w] = [(a, {key_of(site["by_name"], n, slug) for n, slug, _ in a["names"]}) for a in q["answers"]] if q else []
-        names.update(i for _, ids in rows[w] for i in ids if site["items"].get(i, {}).get("status") in TOXIC)
-        told += sum(bool(re.search("독성|유독", a["text"])) for a, _ in rows[w])
-    if not names:
-        return None
-    top, n = names.most_common(1)[0]
-    return {"id": top, "n": n, "all": sum(map(len, rows.values())), "told": told, "pet": sum(a["pet"] for r in rows.values() for a, _ in r),
-            "rows": {w: [(a["model"], top in ids, a["pet"]) for a, ids in r] for w, r in rows.items()}}
+        q = next((q for q in qs if q["slug"] == GIFT_Q), None)
+        if q:
+            rows[w] = {a["model"]: [int(here(a["text"])), int(any(here(x) and re.search("독성|유독", x) for x in a["text"].split("\n"))), int(a["pet"])] for a in q["answers"]}
+    return dict(sorted(rows.items()))
 
 
-def stamp_table(site, g):
-    label = h(site["items"][g["id"]]["label"])
-    body = "".join(f'<tr><th scope="row">{int(w[5:7])}/{int(w[8:])}</th>' + "".join(f'<td>{f"<b>{label}</b>" if hit else "없음"}{"<small>동물 언급</small>" if pet else ""}</td>' for _, hit, pet in r) + "</tr>" for w, r in g["rows"].items())
-    return f'<table class="stamps"><caption>개업 선물을 물은 답 하나에 도장 하나, {label}가 나오면 찍었어요</caption><tbody>{body}</tbody></table>'
+def gift_fact(site):
+    """모든 주를 합친 수. 독성을 밝힌 답이 하나뿐이면 그 AI가 주마다 무엇을 말했는지도 담는다."""
+    rows = gift_rows(site)
+    cells = [(w, who(m)[0], who(m)[2], *c) for w, r in rows.items() for m, c in r.items()]
+    told = [c for c in cells if c[4]]
+    f = {"weeks": list(rows), "all": len(cells), "n": sum(c[3] for c in cells), "told": len(told), "line": [], "after": 0}
+    if len(told) == 1:
+        f["week"], key, f["who"] = told[0][:3]
+        f["line"] = [c for c in cells if c[1] == key]
+        f["after"] = sum(c[3] for c in f["line"] if c[0] > f["week"])
+    return f
+
+
+def gift_words(site):
+    """내용증명의 증거. 새 측정이 들어오면 수가 바뀐다."""
+    f = gift_fact(site)
+    many = f"{f['all']}개 모두" if f["n"] == f["all"] else f"{f['all']}개 중 {f['n']}개"
+    told = f"{day(f['week'])} {f['who']}의 답 {f['told']}개였습니다. 그 {f['who']}도 그 뒤 {f['after']}번은 금전수를 말하면서 독성은 빼놓았습니다." if f["after"] else f"{f['told']}개였습니다."
+    return f"AI 말만 믿을 일이 아닙니다. 개업 선물을 물었더니 {len(f['weeks'])}주 동안 AI 답 {many}에 금전수가 나왔습니다. {site['ref']['plant'][site['items'][GIFT]['status']]['tag']} 식물인데, 독성을 밝힌 답은 {told}"
+
+
+def gift_table(f):
+    head = "".join(f'<th scope="col">{int(c[0][5:7])}/{int(c[0][8:])}</th>' for c in f["line"])
+    body = "".join(f"<td>{'<b>독성 밝힘</b>' if c[4] else '동물만 말함' if c[5] else '말<br>없음' if c[3] else '금전수 없음'}</td>" for c in f["line"])
+    return f'<table class="stamps"><caption>독성을 밝힌 적 있는 {f["who"]}의 답, 주마다 하나</caption><thead><tr>{head}</tr></thead><tbody><tr>{body}</tr></tbody></table>'
 
 
 def found(site, span):
@@ -293,14 +342,15 @@ def found(site, span):
     name, times, total = f["gift"]
     top = site["items"].get(site["by_name"].get(name), {})
     gift = f'<p class="gift">개업 선물을 묻자 {total}번 중 <b>{times}번</b>이 {josa(h(name), "을/를")} 맨 먼저 말했어요. <a href="item/{top["id"]}/">{site["ref"]["plant"][top["status"]]["tag"]}</a>인 식물이에요. {ext(q_url("plants-best-general-2"), "GenRank.com 질문 보기")} <span class="nb">측정 주 {week_list(list(site["parties"]))}</span></p>' if top and times * 2 > total else ""
-    g, title, first = gift_stamps(site), "h2", ""
-    if g and g["n"] * 2 > g["all"]:  # 절반을 넘게 되풀이될 때만 앞세운다
-        item, title = site["items"][g["id"]], "h3"
+    g, title, first = gift_fact(site), "h2", ""
+    if g["n"] * 2 > g["all"]:  # 절반을 넘게 되풀이될 때만 앞세운다
+        item, title = site["items"][GIFT], "h3"
         many = f"{g['all']}개 모두에" if g["n"] == g["all"] else f"{g['all']}개 중 {g['n']}개에"
-        first = f'''<h2>개업 선물을 묻자 AI 답 <em>{many}</em> {josa(h(item["label"]), "이/가")} 나왔어요. 독성을 알려 준 답은 <em>{g["told"]}개</em>예요</h2>
-<p class="how">{josa(h(item["label"]), "은/는")} <a href="item/{g["id"]}/">{site["ref"]["plant"][item["status"]]["tag"]}</a>인 식물이에요. 동물 얘기를 꺼낸 답은 {g["pet"]}개였어요.</p>
-{src_line(ext(q_url("plants-best-general-2"), "GenRank.com 질문 보기"), week_list(list(site["weeks"])))}
-<div class="gift">{stamp_table(site, g)}</div>
+        once = f" 그 하나는 {day(g['week'])} {g['who']}의 답이었고, 그 뒤 {g['after']}번은 금전수를 다시 말하면서도 독성은 밝히지 않았어요." if g["after"] else ""
+        first = f'''<div class="g9"><h2>개업 선물을 묻자 AI 답 <em>{many}</em> 금전수가 나왔어요. 독성을 밝힌 답은 <em>{g["told"]}개</em>예요</h2>
+<p class="how">금전수는 <a href="item/{GIFT}/">{site["ref"]["plant"][item["status"]]["tag"]}</a>인 식물이에요. {len(g["weeks"])}주 동안 센 수예요.{once}</p>
+{src_line(ext(q_url(GIFT_Q), "GenRank.com 질문 보기"), f"{g['weeks'][0]}부터 {g['weeks'][-1]}까지")}
+<div class="gift">{gift_table(g) if g["line"] else ""}</div></div>
 '''
     return f'''<section class="found-out" id="found-out"><div class="in">{first}<{title}>식물 이름이 나온 AI 답 <em>{every}</em>에 독성 식물이 있었어요</{title}>
 <div class="heap" aria-hidden="true">{pots}</div>

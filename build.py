@@ -18,7 +18,7 @@ from spell import SPELL, key_of, lookup
 ROOT = Path(__file__).resolve().parent
 SHARED = ROOT / "shared"  # hazards.json, genrank/(이번 주), genrank_prev/(지난주), genrank_prev2/(2주 전). 지난 자료는 없어도 된다
 # 문제가 생겼을 때 화면에 뜨는 글. 브라우저도 같은 파일을 읽는다
-MSG = {k: v["say"] for k, v in json.loads(re.search(r"const MSG = (\{.*\});", (ROOT / "static/messages.js").read_text(), re.S)[1]).items()}
+MSG = {k: v["say"] for k, v in json.loads(re.search(r"const MSG = (\{.*?\n\});", (ROOT / "static/messages.js").read_text(), re.S)[1]).items()}
 BASE_URL = "https://ai-daengnyang.vercel.app"
 HOSPITAL = "https://map.naver.com/p/search/" + quote("24시 동물병원")
 PET_WORDS = re.compile("고양이|강아지|반려동물|반려견|반려묘")
@@ -195,6 +195,7 @@ def load(data=SHARED):
             "compare": compare, "fresh": fresh, "weeks": weeks, "history": dict(sorted(history.items())), "ref": reference(hazards),
             "quotes": json.loads((data / "quotes.json").read_text()) if (data / "quotes.json").exists() else []}
     site["parties"] = party.rounds(site, data / "parties.json")
+    site["gift"] = json.loads((data / "gift.json").read_text())
     return site
 
 

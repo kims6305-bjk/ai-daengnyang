@@ -325,3 +325,18 @@ html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-st
 #potsrc { display: block; }
 #potsrc a { display: inline-flex; align-items: center; min-height: 44px; margin: -6px 7px -6px 0; }
 .p-one a { margin-right: 10px; }
+
+/* ---------- 내용증명: 심사가 끝나면 결과 아래에 놓이는 편지 한 장 ---------- */
+.js .party:not([data-step=done]) + .letter { display: none; }
+.letter { padding: 18px 14px 22px; background: var(--wood); }
+.letter article { position: relative; max-width: 640px; margin: auto; padding: 20px 18px 16px; background: #fffdf4; border: 2px solid var(--ink); }
+.l-kind { font: 400 17px/1 var(--disp); color: #a92417; }
+.letter .paw { position: absolute; top: 14px; right: 14px; width: 56px; height: 56px; fill: #a92417; rotate: 12deg; }
+.letter h2 { margin: 6px 64px 4px 0; font: 400 25px/1.2 var(--disp); word-break: keep-all; text-wrap: balance; }
+.gift .stamps td b { padding: 1px; font-size: 13px; rotate: none; }
+.l-to { font-size: 15px; }
+.l-to .nb { margin-left: 10px; }
+.letter ol { margin: 12px 0 0; padding: 0; list-style: none; }
+.letter li { display: grid; grid-template-columns: 42px 1fr; gap: 6px; padding: 9px 0; border-top: 1px solid var(--ink); font-size: 15px; line-height: 1.5; word-break: keep-all; }
+.letter li > b { font: 400 17px/1.35 var(--disp); color: #a92417; }
+.l-foot { padding-top: 9px; border-top: 1px solid var(--ink); font-size: 13.500px; line-height: 1.5; }

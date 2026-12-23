@@ -1,4 +1,4 @@
-// 자료를 못 읽거나, 늦거나, 비었거나, 값이 잘못됐을 때 화면에 뜨는 말을 한곳에 모았다.
+// 자료를 못 읽거나, 늦거나, 비었거나, 값이 잘못됐을 때 화면에 뜨는 말과, 그 말을 화면에 띄우는 함수를 한곳에 모았다.
 // when은 언제 뜨는지, say는 화면에 뜨는 글 그대로다. { } 자리에는 날짜, 동물, 수, 링크가 들어간다.
 // 첫 HTML에 들어가는 글은 build.py가, 누른 뒤에 뜨는 글은 site.js와 party.js가 여기서 읽는다.
 // build.py가 아래 { }를 JSON으로 읽으므로 안에는 주석을 넣지 않는다.
@@ -14,6 +14,7 @@ const MSG = {
   "badlist": { "when": "받은 목록 주소가 잘못됐거나 잘림", "say": "공유 주소가 잘못됐거나 중간에 잘렸습니다. 보낸 분께 주소를 다시 받아 주세요. 이 기기에 있던 목록은 그대로입니다." },
   "badlink": { "when": "질문과 항목 쪽에서 주소 뒤의 몸무게가 잘못됨", "say": "공유 주소가 잘못됐습니다. 보낸 분께 다시 받아 주세요." },
   "badparty": { "when": "받은 심사 주소가 잘못됐거나 오래됨", "say": "공유 주소가 잘못됐거나 오래됐어요. 이번 회차를 보여 드려요." },
+  "tilt": { "when": "기울기 센서가 없거나, 사용을 거절했거나, 1.5초 동안 값이 오지 않음. 단추와 밀기는 그대로 됨", "say": "지금은 기울이기를 쓸 수 없어요. 단추로 골라 주세요." },
   "blocked": { "when": "브라우저가 저장을 막음", "say": "이 브라우저가 저장을 막고 있습니다. 창을 닫으면 목록이 사라지니, 아래 버튼으로 목록 주소를 보내 두세요." },
   "unsaved": { "when": "저장이 막힌 채로 목록에 담음", "say": "담았지만 이 브라우저가 저장을 막고 있어, 창을 닫으면 사라집니다." },
   "kg": { "when": "몸무게가 범위 밖", "say": "{who} 몸무게는 {low}~{high}kg으로 넣어 주세요." },
@@ -21,3 +22,34 @@ const MSG = {
   "much": { "when": "먹은 양이 범위 밖", "say": "먹은 양은 0보다 크고 1000 이하인 수로 넣어 주세요. 고칠 때까지 계산을 멈췄어요. 병원에 말할 문장은 양을 모른다고 적어 그대로 복사할 수 있어요." },
   "cacao": { "when": "카카오 %가 1~100 밖", "say": "카카오 %는 1~100으로 넣어 주세요. 고칠 때까지 계산하지 않아요. 문장은 카카오 함량을 모른다고 적어 그대로 복사할 수 있어요." }
 };
+
+/** 이름 찾기 칸 아래에 loading, slow, fail, empty, part 가운데 하나만 보인다. 빈 이름이면 모두 숨긴다. */
+function showState(name) { $$("#load [data-s]").forEach((p) => (p.hidden = p.dataset.s !== name)); }
+
+/** 자료를 읽는다. 4초가 넘으면 '느림', 20초가 넘거나 끊기거나 HTTP 오류면 '실패'와 '다시 시도'를 띄우고 null을 돌려준다. */
+async function readOrTell(url) {
+  showState("loading");
+  const stop = new AbortController(), slow = setTimeout(() => showState("slow"), 4000), late = setTimeout(() => stop.abort(), 20000);
+  try {
+    const r = await fetch(url, { signal: stop.signal });
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } catch (e) {
+    showState("fail");
+    return null;
+  } finally { clearTimeout(slow); clearTimeout(late); }
+}
+
+/** 새 측정을 받지 못해 자료가 9일을 넘기면 모든 쪽 맨 위에 지난 자료라고 띄운다. 측정일은 일요일, 갱신은 월요일이다. */
+function showOld(week) {
+  const d = new Date(`${week}T00:00:00`), ko = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`, was = ko(d);
+  $("#old").hidden = Date.now() < d.getTime() + 9 * 864e5;
+  if ($("#old").hidden) return;
+  d.setDate(d.getDate() + 7);
+  $("#old").innerHTML = `${MSG.old.say.replace("{next}", ko(d)).replace("{week}", was)} <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com에서 최신 답 보기</a>`;
+}
+
+/** 받은 주소가 잘못됐을 때. 홈에서는 목록 칸에, 다른 쪽에서는 아래에 잠깐 띄운다. */
+function showBadLink() {
+  if ($("#s-badlink")) { $("#s-badlink").hidden = false; $("#my").scrollIntoView(); } else toast(MSG.badlink.say);
+}

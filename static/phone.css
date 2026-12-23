@@ -178,3 +178,6 @@
 @media (max-width: 899px) and (prefers-reduced-motion: reduce) {
   .p-floor .go:active { transform: none; }
 }
+
+/* 내용증명이 나오면 바로 아래의 개업 선물 발견은 편지의 증거와 같은 말이라 접는다 */
+@media (max-width: 899px) { .js .party[data-step=done] ~ .found-out .g9 { display: none; } }

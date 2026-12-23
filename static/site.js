@@ -19,7 +19,7 @@ function toast(text) {
 
 // ---------- 저장 ----------
 let canStore = true;
-let me = { pet: null, kg: { ...DEFAULT_KG }, sure: {}, week: null, list: [], name: "", guess: null, tally: null };
+let me = { pet: null, kg: { ...DEFAULT_KG }, sure: {}, week: null, list: [], name: "", guess: null, tally: null, mine: {} };
 try {
   const old = JSON.parse(localStorage.getItem("daengnyang") || "null");
   if (old && Array.isArray(old.list)) {
@@ -27,6 +27,7 @@ try {
     me.name = typeof old.name === "string" ? old.name.slice(0, 12) : "";
     if (!old.guess || typeof old.guess.week !== "string") me.guess = null;
     if (!Array.isArray(old.tally)) me.tally = null;
+    me.mine = Object.fromEntries(Object.entries(old.mine || {}).filter(([, x]) => Array.isArray(x) && x.length === 2 && x.every((n) => Number.isInteger(n) && n >= 0) && x[0] <= x[1]));
     for (const a in PET) if (old.kg && inRange(a, old.kg[a])) { me.kg[a] = old.kg[a]; me.sure[a] = !!(old.sure && old.sure[a]); }
   }
   localStorage.setItem("daengnyang", JSON.stringify(me));
@@ -115,9 +116,9 @@ function headline(scene, seen, ps) {
   const why = [];
   let mean = "";
   if (kind === "plant") {
-    const aspca = n((x) => x.item.status === "toxic"), ncsu = n((x) => x.item.status === "toxic_ncsu");
+    const aspca = n((x) => x.item.status.startsWith("toxic") && x.item.status !== "toxic_ncsu"), ncsu = n((x) => x.item.status === "toxic_ncsu");
     if (fell) mean = "독성으로 올라 있는 식물이에요.";
-    if (fell) why.push(`${[aspca && `ASPCA 목록 ${aspca}가지`, ncsu && `NC State 중간 독성 ${ncsu}가지`].filter(Boolean).join(", ")}.`);
+    if (fell) why.push(`${[aspca && `ASPCA 독성 ${aspca}가지`, ncsu && `NC State 중간 독성 ${ncsu}가지`].filter(Boolean).join(", ")}.`);
     if (tilt) why.push(`${tilt}가지는 기울었어요, 비슷한 종에 독성이 있어요.`);
   } else if (kind === "medicine") {
     const none = n((x) => x.j.place === "fall" && x.j.noNumber), over = fell - none;
@@ -661,6 +662,11 @@ function nextSunday() {
 // ---------- 시작 ----------
 // 측정일은 일요일, 갱신은 월요일. 화요일까지 새 자료가 없으면 지난 자료라고 알린다
 $("#old").hidden = Date.now() < new Date(`${DATA.week}T00:00:00`).getTime() + 9 * 864e5;
+if (!$("#old").hidden) {
+  const ko = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`, d = new Date(`${DATA.week}T00:00:00`), week = ko(d);
+  d.setDate(d.getDate() + 7);
+  $("#old").innerHTML = `${MSG.old.say.replace("{next}", ko(d)).replace("{week}", week)} <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com에서 최신 답 보기</a>`;
+}
 if (!$("#old").hidden && $("#week")) $("#week h2").firstChild.nodeValue = $("#week h2").firstChild.nodeValue.replace("이번 주", `${+DATA.week.slice(5, 7)}월 ${+DATA.week.slice(8)}일에`); // 지난 자료를 "이번 주"라고 부르지 않는다
 if (matchMedia("(max-width: 899px)").matches) $$("details[data-fold]").forEach((d) => (d.open = false)); // 좁은 화면에서는 자세한 것을 접어 둔다
 names();

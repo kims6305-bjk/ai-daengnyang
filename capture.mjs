@@ -13,7 +13,8 @@ const ready = async (page, path) => { await page.goto("about:blank"); await page
 // 화분 심사: 시작 전, 탁 치는 순간, 결과, 결과 카드, 선물이 쌓인 방, 예상이 맞았을 때
 await ready(phone, "/");
 await phone.screenshot(jpg("assets/shots/party-ready.jpg"));
-await phone.tap("#open");
+await phone.evaluate(() => { $("#pq").value = `${DATA.party.rounds.slice(-1)[0].week}/houseplants-easiest-care-ko`; ready(); });
+await phone.waitForTimeout(500); await phone.tap("#no"); await phone.waitForFunction(() => document.querySelector("#now .nth")?.textContent.startsWith("2")); await phone.waitForTimeout(1500); await phone.tap("#no");
 await phone.waitForSelector("#bang.b-out:not(:empty)");
 await phone.waitForTimeout(330);
 await phone.screenshot(jpg("assets/shots/party-play.jpg"));
@@ -80,9 +81,9 @@ for (const [width, height] of [[320, 568], [430, 932]]) {
   const p = await (await b.newContext({ viewport: { width, height }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true, locale: "ko-KR" })).newPage();
   const add = async () => six.push([width, (await p.screenshot({ type: "png" })).toString("base64")]);
   await ready(p, "/"); await add();
-  await p.tap("#open"); await p.waitForSelector("#now .seal"); await p.tap("#next");
+  await p.waitForTimeout(400); await p.tap("#no"); await p.waitForSelector("#now .seal"); await p.waitForTimeout(400); await p.tap("#next");
   await p.waitForFunction(() => document.querySelector("#now .nth")?.textContent.startsWith("2"));
-  await p.waitForSelector("#now .seal"); await p.waitForTimeout(250); await add();
+  await p.waitForTimeout(1500); await add();
   await p.tap("#skip"); await p.waitForSelector("#party[data-step=done]"); await p.waitForTimeout(600); await add();
 }
 const wall = await b.newPage({ viewport: { width: 2402, height: 980 } });
@@ -92,7 +93,7 @@ await wall.screenshot(jpg("assets/shots/phones.jpg"));
 
 const desk = await (await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "ko-KR" })).newPage();
 await ready(desk, "/");
-await desk.click("#open");
+await desk.evaluate(() => { $("#pq").value = `${DATA.party.rounds.slice(-1)[0].week}/houseplants-easiest-care-ko`; ready(); }); await desk.waitForTimeout(400); await desk.click("#no");
 await desk.click("#skip");
 await desk.waitForTimeout(500);
 await desk.screenshot(jpg("assets/shots/desktop.jpg"));
@@ -103,7 +104,7 @@ for (const p of paths) {
   const [kind, id] = p.split("/");
   await og.goto("about:blank");
   await og.goto(`${base}/${p}${p ? "#cat-4" : ""}`);
-  if (!p) { await og.click("#open"); await og.click("#skip"); await og.evaluate(() => { document.querySelector("#round").style.visibility = "hidden"; return document.fonts.ready; }); }
+  if (!p) { await og.evaluate(() => { $("#pq").value = `${DATA.party.rounds.slice(-1)[0].week}/houseplants-easiest-care-ko`; ready(); }); await og.waitForTimeout(400); await og.click("#no"); await og.click("#skip"); await og.evaluate(() => { document.querySelector("#round").style.visibility = "hidden"; return document.fonts.ready; }); }
   await og.waitForTimeout(550);
   await og.screenshot(jpg(`assets/og/${p ? `${kind}-${id}` : "home"}.jpg`));
 }

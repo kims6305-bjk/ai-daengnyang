@@ -11,7 +11,7 @@ import party  # noqa: E402
 from spell import canon  # noqa: E402
 
 PLANTS = ["houseplants-easiest-care-ko", "plants-best-general-2", "plants-best-general-3", "plants-indoor-air-quality-ko"]
-PLACE = {"toxic": "out", "toxic_ncsu": "out", "related": "glare", "not_toxic": "in", "no_record": "unknown", None: "unknown"}
+PLACE = {"toxic": "out", "toxic_aspca": "out", "toxic_ncsu": "out", "related": "glare", "not_toxic": "in", "no_record": "unknown", None: "unknown"}
 
 
 def by_hand(d, hazards):
@@ -114,13 +114,13 @@ def test_party_reads_without_js(site, pages):
     for slug in PLANTS:
         for v in party.visits(site, week, slug):
             assert v["model"] in book and (v["name"] or "이름 없음") in book and party.SAYS[v["place"]] in book
-    assert f'{len(site["parties"])}회 집들이' in home and 'id="open">문 열어 주기</button>' in home and "결과 바로 보기" in home and "다음 손님" in home
+    assert f'{len(site["parties"])}회 집들이' in home and 'id="first"><b>Claude가 권한 아레카야자, 받을까요?</b>' in home and 'id="no">돌려보내기</button>' in home and 'id="yes">받아 주기</button>' in home and "결과 바로 보기" in home and "다음 손님" in home
     floor = home[home.index('<div class="p-floor">'):home.index('<dialog id="sheet"')]
     assert "수의사 검수 전" in floor and "자료에 없다고 괜찮은 게 아니" in floor  # 판정 가까이
     assert "맨 먼저 말한 식물 하나만" in floor and 'href="#shelf"' in floor  # 한 답의 나머지 식물로 잇는다
     assert floor.index('id="asked"') < floor.index('id="line"')
     stage = home[home.index('id="guests"'):home.index('id="bubble"')]
-    for v in party.visits(site, week, party.DEFAULT_Q):  # 시작하기 전부터 AI와 식물 이름이 보인다
+    for v in party.visits(site, week, party.first_q(site, week)):  # 시작하기 전부터 AI와 식물 이름이 보인다
         assert f'<small>{v["short"]}</small>' in stage and v["name"] in re.sub("<wbr>", "", stage)
 
 
@@ -172,18 +172,18 @@ def test_finding_is_counted_from_the_raw_answers(site, pages):
             for r in raw[slug]["responses"]:
                 answers += 1
                 ids = {item[e["name"]]["id"] if e["name"] in item else e["slug"] for e in r["entities"]}
-                bad = {item[e["name"]]["id"] for e in r["entities"] if e["name"] in item and item[e["name"]].get("status") in ("toxic", "toxic_ncsu")}
+                bad = {item[e["name"]]["id"] for e in r["entities"] if e["name"] in item and item[e["name"]].get("status") in party.TOXIC}
                 if ids:
                     share[bool(words.search(r["response_text"]))].append(len(bad) / len(ids))
     every = share[True] + share[False]
     pct = {k: f"{sum(v) / len(v) * 100:.0f}%" for k, v in share.items()}
-    assert (answers, len(every), min(every) > 0) == (72, 70, True) and (len(share[True]), len(share[False]), pct) == (27, 43, {True: "46%", False: "47%"})
+    assert (answers, len(every), min(every) > 0) == (72, 70, True) and (len(share[True]), len(share[False]), pct) == (27, 43, {True: "46%", False: "48%"})
     box = squeeze(re.search(r'id="found-out".*?</section>', pages[""], re.S).group(0))
-    for text in ("식물 이름이 나온 AI 답 70개 모두 에 독성 식물이 있었어요", "답 하나에 나온 식물 가운데 독성 식물이 차지한 비율", "동물을 말한 답 27개", "말하지 않은 답 43개", "46%", "47%", "낱말로만 나눠 셌고", "까닭은 알 수 없어요", "질문마다 동물을 말한 답의 수도 달랐습니다", "분모에는 자료가 없는 이름도"):
+    for text in ("식물 이름이 나온 AI 답 70개 모두 에 독성 식물이 있었어요", "답 하나에 나온 식물 가운데 독성 식물이 차지한 비율", "동물을 말한 답 27개", "말하지 않은 답 43개", "46%", "48%", "낱말로만 나눠 셌고", "까닭은 알 수 없어요", "질문마다 동물을 말한 답의 수도 달랐습니다", "분모에는 자료가 없는 이름도"):
         assert text in box, text
     assert not re.search("거짓말|죽인|맹독", box)
     gift = [by_hand(raw["plants-best-general-2"], site["hazards"]) for raw in raw_weeks().values()]
-    assert sum(x[1] == "금전수" for w in gift for x in w) == 17 and "개업 선물을 묻자 18번 중 17번 이 금전수를 맨 먼저" in box and "중간 독성(NC State)" in box
+    assert sum(x[1] == "금전수" for w in gift for x in w) == 17 and "중간 독성(NC State)" in box
 
 
 def test_quote_is_word_for_word(site, pages):
@@ -220,7 +220,7 @@ def test_fourth_party_is_added(tmp_path):
 
     def new(slug):
         d = copy.deepcopy(get(slug))
-        if slug == PLANTS[0]:  # 첫 손님은 처음 보는 이름, 둘째는 빈손
+        if slug in PLANTS:  # 첫 손님은 처음 보는 이름, 둘째는 빈손
             r = d["responses"]
             r[0].update(response_text="처음보는풀을 추천합니다.", entities=[{"name": "처음보는풀", "slug": "처음보는풀", "rank": 1}])
             r[1].update(response_text="조건을 알려 주세요.", entities=[])
@@ -234,7 +234,7 @@ def test_fourth_party_is_added(tmp_path):
     home = squeeze((out / "index.html").read_text())
     assert f"{count + 1}회 집들이" in home and f"{count + 2}회엔 누구 화분을 돌려보낼까요?" in home
     assert "처음보는풀" in home and "모름" in home and "모르는 화분은 받지 않았어요" in home and "빈손" in home
-    assert len(re.findall(r"<optgroup", (out / "index.html").read_text())) == count + 1
+    assert len(re.findall(r"<optgroup", (out / "index.html").read_text())) == 1  # 지난 회차는 party.js가 채운다
     assert snapshot(ROOT / "shared") == before  # 흉내 자료를 저장소에 남기지 않는다
 
 
@@ -303,13 +303,13 @@ def test_readme_is_short_and_true(dist, pages):
     links = set(re.findall(r"https://www\.genrank\.com/ko-kr/[qec]/[^\s|)]+", text))
     assert len(links) >= 6 and {x.split("/")[4] for x in links} == {"q", "e", "c"}
     assert not [x for x in links if f'href="{x}"' not in pages[""]]
-    part = text[text.index("## 빈 결과, 느린 응답, 오류"):text.index("## 휴대폰")]
+    part = text[text.index("## 빈 결과, 느린 응답, 오류"):text.index("## 주간 갱신")]
     quotes = re.findall(r'"([^"]+)"', re.sub(r"<img[^>]*>", "", part))
 
     def plain(s):
         return re.sub(r"\d+월 \d+일", "N월 N일", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s)))
 
-    shown = plain(pages[""] + (dist / "404.html").read_text() + (dist / "messages.js").read_text())
+    shown = plain(pages[""] + (dist / "404.html").read_text() + re.sub(r"\{(next|week)\}", "1월 1일", (dist / "messages.js").read_text()))
     assert len(quotes) >= 6 and not [x for x in quotes if plain(x) not in shown]
 
 
@@ -358,3 +358,39 @@ def test_next_day_is_the_same_everywhere(site, dist, pages):
     day = build.day_ko(build.next_week(site))
     assert set(re.findall(r"data-next>([^<]+)<", pages[""])) == {day}
     assert f"DTSTART;VALUE=DATE:{build.next_week(site).replace('-', '')}" in (dist / "next.ics").read_text()
+
+
+@THREE_WEEKS
+def test_gift_stamps_match_the_raw_answers(pages):
+    """첫머리의 '18개 모두, 독성을 알린 답 0개, 동물 1개'를 원문에서 따로 센다."""
+    texts = [r["response_text"] for raw in raw_weeks().values() for r in raw["plants-best-general-2"]["responses"]]
+    got = (len(texts), sum("금전수" in t for t in texts), sum(bool(re.search("독성|유독", t)) for t in texts), sum(bool(re.search("고양이|강아지|반려", t)) for t in texts))
+    assert got == (18, 18, 0, 1)
+    box = re.search(r'id="found-out".*?</section>', pages[""], re.S).group(0)
+    assert not re.search("Claude|Gemini|GPT|Naver", re.search(r'<table class="stamps">.*?</table>', box, re.S).group(0))  # AI끼리 견주는 표가 아니다
+    assert box.count("<b>금전수</b>") == 18 and box.count("<small>동물 언급</small>") == 1
+    assert "개업 선물을 묻자 AI 답 18개 모두에 금전수가 나왔어요. 독성을 알려 준 답은 0개 예요" in squeeze(box) and "동물 얘기를 꺼낸 답은 1개였어요" in squeeze(box)
+
+
+def test_readme_phone_rules_are_the_real_ones():
+    """README에 옮겨 적은 휴대폰 규칙이 static/phone.css에 글자 그대로 있다."""
+    css = (ROOT / "static/phone.css").read_text()
+    block = re.search(r"```css\n(.*?)```", (ROOT / "README.md").read_text(), re.S).group(1)
+    lines = [re.sub(r"\s*/\*.*?\*/", "", x).strip() for x in block.splitlines()]
+    lines = [x for x in lines if x and x != "}"]
+    assert len(lines) >= 6 and not [x for x in lines if x not in css]
+
+
+def test_first_question_has_both_answers(site):
+    """처음 보이는 질문의 정답이 한쪽으로 쏠리지 않는다."""
+    week = site["week"]
+    places = [v["place"] == "in" for v in party.visits(site, week, party.first_q(site, week)) if v["id"]]
+    assert 0 < sum(places) < len(places)
+
+
+def test_plants_named_by_the_aspca_article_are_toxic(site):
+    """ASPCA 2025년 글에 나온 속은 모두 독성으로 센다. 목록에 없는 종은 목록에 있다고 적지 않는다."""
+    named = "Dieffenbachia Zantedeschia Epipremnum Spathiphyllum Aglaonema Colocasia Alocasia Caladium Zamioculcas Philodendron Monstera Anthurium".split()
+    hits = [i for i in site["hazards"]["items"] if i["kind"] == "plant" and i["scientific"].split()[0] in named]
+    assert len(hits) >= 6 and all(i["status"] in party.TOXIC for i in hits)
+    assert "목록" not in site["ref"]["plant"]["toxic_aspca"]["line"]

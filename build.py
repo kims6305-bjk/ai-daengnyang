@@ -41,7 +41,7 @@ NO_PREV = "비교할 지난주 자료가 아직 없어요"
 
 GROUPS = {
     "plant": {
-        "fall": ("뺄 것", "ASPCA 개·고양이 목록 모두에 독성으로 올라 있거나, NC State가 중간 독성으로 분류한 식물입니다. 집에 들이지 마세요."),
+        "fall": ("뺄 것", "ASPCA 개·고양이 목록 모두에 독성으로 올라 있거나, ASPCA 글이나 NC State가 독성으로 적은 식물입니다. 집에 들이지 마세요."),
         "tilt": ("들이기 전에 물어볼 것", "비슷한 종이 독성으로 올라 있어요. 동물병원에 먼저 물어보세요."),
         "stay": ("비독성으로 올라 있는 것", "그래도 먹으면 배탈이 날 수 있어요. 권하는 목록이 아닙니다."),
         "unknown": ("자료가 없는 것", f"찾아본 자료에 없거나 아직 대조하지 못한 이름입니다. {NOT_OK}")},
@@ -418,7 +418,7 @@ def calculated(site, rows):
 
 
 # 식물 판정은 개와 고양이가 같아서, 동물을 고르기 전에도 선반에 적는다. 추천 목록으로 읽히지 않게 한다
-SHELF = {"toxic": "독성", "toxic_ncsu": "중간 독성", "related": "비슷한 종에 독성", "not_toxic": "비독성", "no_record": "자료 없음"}
+SHELF = {"toxic": "독성", "toxic_ncsu": "중간 독성", "toxic_aspca": "독성", "related": "비슷한 종에 독성", "not_toxic": "비독성", "no_record": "자료 없음"}
 
 
 def scene(site, q, up, first=True):
@@ -427,7 +427,7 @@ def scene(site, q, up, first=True):
     for i, r in enumerate(rows):
         item = site["items"][r["id"]]
         n = SHELF.get(item.get("status"), "확인 안 됨") if q["kind"] == "plant" else f"답 {len(r['answers'])}개에"
-        bad = {"toxic": " data-bad", "toxic_ncsu": " data-bad", "related": " data-near"}.get(item.get("status"), "")
+        bad = {"toxic": " data-bad", "toxic_ncsu": " data-bad", "toxic_aspca": " data-bad", "related": " data-near"}.get(item.get("status"), "")
         lis.append(f'<li class="slot"><a class="thing" href="{h(item_href(item, up))}" data-id="{h(r["id"])}" data-n="{n}"{bad} style="--pot:{POTS[q["kind"]][i % 3]}">'
                    f'{art.use(item["shape"])}<b>{h(r["name"])}</b>{made_of(item, r["name"])}<i>{n}</i></a></li>')
     size = len(rows)
@@ -612,7 +612,7 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
     return f'''<!doctype html>
 <html lang="ko" data-up="{up}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>document.documentElement.classList.add("js");addEventListener("error",(e)=>{{if(e.target.tagName==="SCRIPT"){{document.documentElement.classList.remove("js");document.getElementById("broken").hidden=false}}}},true)</script>
+<script>document.documentElement.classList.add("js")</script>
 <title>{h(title)}</title>
 <meta name="description" content="{h(desc)}">
 <link rel="canonical" href="{base}/{path}">
@@ -624,8 +624,7 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
 <body>{art.sprite(shapes)}
 <a class="skip" href="#main">본문으로</a>
 <header><a class="logo" href="{up or "./"}">댕냥이</a><nav><a class="nq" href="{up}#questions">질문 {len(site["questions"])}개</a><a href="{up}#my">우리 집 목록</a><a class="now" href="#ate">벌써 먹었어요</a></nav></header>
-<p class="old" id="broken" role="alert" hidden>{MSG["broken"]}<br><button type="button" class="btn" onclick="location.reload()">다시 시도</button></p>
-<p class="old" id="old" role="status" hidden>{MSG["old"].replace("{next}", day_ko(next_week(site))).replace("{week}", day_ko(site["week"]))} {ext(GR, "GenRank.com에서 최신 답 보기")}</p>
+<p class="old" id="old" role="status" hidden></p>
 <main id="main">
 {body}
 </main>
@@ -634,6 +633,7 @@ def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
 <p>수의사 검수 전입니다. 목록에 없다고 괜찮다는 뜻이 아닙니다. 고른 동물과 우리 집 목록은 이 기기에만 저장됩니다.</p></footer>
 <p id="toast" role="status"></p>
 <script type="application/json" id="data">{data}</script>
+<script>addEventListener("error",(e)=>{{if(e.target.tagName==="SCRIPT"&&!document.getElementById("broken")){{document.documentElement.classList.remove("js");document.querySelector("header").insertAdjacentHTML("afterend",'<p class="old" id="broken" role="alert">{MSG["broken"]}<br><button type="button" class="btn" onclick="location.reload()">다시 시도</button></p>')}}}},true)</script>
 <script src="{up}messages.js"></script><script src="{up}judge.js"></script><script src="{up}site.js"></script>{"" if path else '<script src="party.js"></script>'}
 </body></html>'''
 
@@ -1025,7 +1025,7 @@ def item_page(site, base, item):
 {f"<blockquote><p>{h(quoted[1])}</p><cite>{h(quoted[0])}</cite></blockquote>" if quoted else ""}{source(site, q)}</li>'''
     cat, dog = (judge(item, a, kg, site["ref"]) for a, kg in DEFAULT_KG.items())
     if kind == "plant":
-        p, src = plant_parts(site, item, seen, cat, up), ["ncsu"] if item["status"] == "toxic_ncsu" else ["aspca_cats", "aspca_dogs"]
+        p, src = plant_parts(site, item, seen, cat, up), {"toxic_ncsu": ["ncsu", "aspca_news"], "toxic_aspca": ["aspca_news"]}.get(item["status"], ["aspca_cats", "aspca_dogs"])
     elif kind == "medicine":
         ts = [site["hazards"]["thresholds_mg_per_kg"][m] for m in item["mg"]]
         p, src = medicine_parts(site, item, cat, dog), sorted({s for t in ts for s in [t["src"], *t.get("more_src", [])]})

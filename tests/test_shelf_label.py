@@ -14,7 +14,7 @@ def test_plants_are_labelled_before_choosing(tmp_path):
         html = build.scene(site, q, "")
         for pid, bad, label in re.findall(r'data-id="([^"]+)" data-n="[^"]*"( data-bad| data-near)? .*?<i>([^<]+)</i>', html):
             status = site["items"][pid].get("status")
-            assert label == build.SHELF.get(status, "확인 안 됨") and bad.strip() == {"toxic": "data-bad", "toxic_ncsu": "data-bad", "related": "data-near"}.get(status, ""), pid
+            assert label == build.SHELF.get(status, "확인 안 됨") and bad.strip() == {"toxic": "data-bad", "toxic_ncsu": "data-bad", "toxic_aspca": "data-bad", "related": "data-near"}.get(status, ""), pid
             seen += 1
     assert seen > 20
 

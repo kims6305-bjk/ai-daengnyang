@@ -617,7 +617,7 @@ def test_new_names_are_checked_against_the_text(site):
         # 표기만 다른 이름: 같은 hazards 항목이 지난주에 있었으면 새 이름이 아니다
         assert not {item_of[n]["id"] for n in new if n in item_of} & {item_of[n]["id"] for n in names[1] if n in item_of}
         dropped += len(names[0] - names[1] - new)
-    flagged = {n for n in before if n in item_of and (item_of[n].get("status") in ("toxic", "toxic_ncsu") or item_of[n]["kind"] in ("medicine", "chocolate", "xylitol"))}
+    flagged = {n for n in before if n in item_of and (item_of[n].get("status") in ("toxic", "toxic_ncsu", "toxic_aspca") or item_of[n]["kind"] in ("medicine", "chocolate", "xylitol"))}
     assert len(before) == 227 and len(flagged) == 39 and dropped > 0
     assert 0 < len(build.fresh_ids(site)) < 227
 
@@ -1156,7 +1156,7 @@ def test_untoken():
 
 
 def test_lost_and_old(site, tmp_path):
-    """없는 주소 화면은 사이트맵에 없고, 어느 깊이에서도 링크가 맞는다. 지난 자료 안내는 모든 쪽에 숨겨 둔다."""
+    """없는 주소 화면은 사이트맵에 없고, 어느 깊이에서도 링크가 맞는다. 고장·지난 자료 안내는 그 상황이 아니면 어느 쪽의 글에도 없다."""
     out = tmp_path / "dist"
     build.build("https://a.test/sub", dist=out)
     lost = (out / "404.html").read_text()
@@ -1165,7 +1165,9 @@ def test_lost_and_old(site, tmp_path):
     pages = list(out.rglob("index.html"))
     assert len(pages) == 128
     for f in pages:
-        assert re.search(r'id="old" role="status" hidden>\d+월 \d+일 측정을 아직 받지 못했어요', f.read_text()), f
+        s = f.read_text()
+        assert '<p class="old" id="old" role="status" hidden></p>' in s and 'id="broken" role="alert">화면을 움직이는 파일을 받지 못했어요. 아래 심사 결과는 그대로' in s, f
+        assert "받지 못했어요" not in re.sub(r"(?s)<script.*?</script>", "", s), f  # 글자만 읽는 심사 AI가 고장으로 읽었다(8차)
 
 
 def test_calls_and_answers_side_by_side(site, pages):

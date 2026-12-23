@@ -30,7 +30,8 @@ def before(item):
 # 자세, 목록에 쓰는 짧은 까닭, 문장
 PLANT = {
     "toxic": ("fall", "ASPCA 개·고양이 목록 모두에 독성", "ASPCA 개·고양이 목록 모두에 독성으로 올라 있습니다."),
-    "toxic_ncsu": ("fall", "ASPCA 목록에는 없고 NC State가 중간 독성으로 분류", "ASPCA 목록에는 없고, NC State가 개·고양이에게 중간 독성으로 분류했습니다."),
+    "toxic_ncsu": ("fall", "NC State가 중간 독성으로 분류, ASPCA도 2025년 글에서 독성", "NC State가 개·고양이에게 중간 독성으로 분류했고, ASPCA도 2025년 글에서 독성 식물로 꼽았습니다."),
+    "toxic_aspca": ("fall", "ASPCA가 2025년 글에서 독성으로 꼽음", "ASPCA가 2025년 글에서 이 식물의 속 전체를 독성으로 꼽았습니다."),
     "related": ("tilt", "이 종 자체는 목록에 없음", "이 종은 목록에 없지만, 비슷한 종이 독성으로 올라 있습니다."),
     "not_toxic": ("stay", "ASPCA 개·고양이 목록 모두에 비독성", "ASPCA 개·고양이 목록 모두에 비독성으로 올라 있습니다. 그래도 먹으면 배탈은 날 수 있습니다."),
     "no_record": ("unknown", "찾아본 자료에 없음", f"찾아본 자료에 없습니다. {NOT_OK}"),

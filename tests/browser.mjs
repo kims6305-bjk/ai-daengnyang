@@ -18,6 +18,12 @@ const open = async (path = "/", opt = {}, before) => {
 const text = (p, s) => p.locator(s).innerText();
 const shown = (p, s) => p.locator(s).isVisible();
 const INDEX = "**/data/index.json";
+/** 첫 손님부터 고르게 심사를 시작한다. 주소에 질문이 없으면 답이 고정된 '키우기 쉬운 식물'로 한다 */
+const start = (p, keep) => p.evaluate((keep) => { if (!keep && !location.hash) $("#pq").value = "2026-12-20/houseplants-easiest-care-ko"; play(); }, keep);
+/** 단추가 바뀐 직후 0.35초는 누름을 버리므로 조금 기다렸다 고른다 */
+const pick = async (p, s = "#no") => { await p.waitForSelector(s); await p.waitForTimeout(400); await p.tap(s); };
+/** 끝까지 모두 돌려보낸다. 화면 밖에서도 고를 수 있게 단추를 바로 누른다 */
+const sendAll = async (p) => { for (let i = 0; i < 200 && (await p.getAttribute("#party", "data-step")) === "play"; i++) { await p.evaluate(() => { if (document.querySelector("#party").hasAttribute("data-ask")) document.querySelector("#no").click(); }); await p.waitForTimeout(100); } };
 const MY = "#mylist li:not([aria-hidden])";
 const unfold = (p) => p.evaluate(() => document.querySelectorAll("main details").forEach((d) => (d.open = true))); // 6차: 좁은 화면에서는 자세한 것을 접어 둔다
 
@@ -66,7 +72,7 @@ ok("20초 뒤에는 실패로 알리고 다시 시도를 권함", (await shown(p
 const WEEK = JSON.parse(await p.locator("#data").textContent()).week;
 for (const [days, want] of [[8, false], [10, true]]) for (const path of ["/", "/item/drug-202106092/"]) {
   p = await open(path, {}, (p) => p.addInitScript((t) => { Date.now = () => t; }, new Date(WEEK + "T00:00:00").getTime() + days * 864e5));
-  ok(`측정 ${days}일 뒤 지난 자료 안내 ${want ? "보임" : "없음"} ${path}`, (await shown(p, "#old")) === want && (path !== "/" || (await p.locator("#week h2").innerText()).startsWith("이번 주") !== want)); // 6차: 지난 자료면 제목의 '이번 주'가 날짜로 바뀐다
+  ok(`측정 ${days}일 뒤 지난 자료 안내 ${want ? "보임" : "없음"} ${path}`, (await shown(p, "#old")) === want && (!want || /^\d+월 \d+일 측정을 아직 받지 못했어요\. 지금 보이는 것은 \d+월 \d+일에/.test(await text(p, "#old"))) && (path !== "/" || (await p.locator("#week h2").innerText()).startsWith("이번 주") !== want)); // 6차: 지난 자료면 제목의 '이번 주'가 날짜로 바뀐다
 }
 p = await open("/");
 await unfold(p);
@@ -172,7 +178,7 @@ for (const pet of ["cat", "dog", "both"]) for (const q of PLANTS) {
   p = await open("/", {}, (p) => p.addInitScript((pet) => localStorage.setItem("daengnyang", JSON.stringify({ pet, name: "나비", week: "2026-12-13", list: [{ id: "drug-202106092", week: "2026-12-13" }], guess: { week: "2026-12-13", key: "gpt" } })), pet));
   await p.waitForSelector("#news:not([hidden])");
   await p.selectOption("#pq", `2026-12-20/${q}`);
-  await p.tap("#open");
+  await start(p, true);
   await p.tap("#skip");
   await p.waitForSelector("#party[data-step=done]");
   await p.evaluate((q) => { document.querySelector("#q").value = q; ask(q); }, q);
@@ -572,7 +578,7 @@ for (const dir of ["genrank_prev2", "genrank_prev", "genrank"]) for (const slug 
   truth[`${d.week_start}/${slug}`] = d.responses.map((r) => {
     const hit = r.entities.map((e) => [join(r.response_text).indexOf(join(e.name)), -join(e.name).length, e.name]).filter((x) => x[0] >= 0).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0];
     const name = hit ? hit[2] : r.entities.length ? [...r.entities].sort((a, b) => a.rank - b.rank)[0].name : null;
-    return [name || "빈손", !name ? "empty" : { toxic: "out", toxic_ncsu: "out", related: "glare", not_toxic: "in" }[status[join(name)]] || "unknown"];
+    return [name || "빈손", !name ? "empty" : { toxic: "out", toxic_ncsu: "out", toxic_aspca: "out", related: "glare", not_toxic: "in" }[status[join(name)]] || "unknown"];
   });
 }
 const WHO = { cat: "고양이가", dog: "개가", both: "고양이와 개가" }, off = [];
@@ -581,7 +587,7 @@ p = await open("/");
 for (const who of Object.keys(WHO)) for (const [key, want] of Object.entries(truth)) {
   await p.goto("about:blank");
   await p.goto(`${base}/#party=${who}/${key}`);
-  await p.tap("#open");
+  await start(p);
   await p.tap("#skip");
   await p.waitForSelector("#party[data-step=done]");
   const got = await p.$$eval("#slots li", (e) => e.map((x) => [x.querySelector("b").textContent, x.className.replace(/s-| ?wait/g, "")]));
@@ -597,17 +603,18 @@ ok("6차 세 회차 × 질문 4개 × 고양이·개·둘 다: 첫 식물, 심�
 for (const [w, h] of [[320, 568], [360, 740], [375, 667], [390, 844], [430, 932], [1280, 900]]) {
   p = await open("/", { viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: true });
   await p.waitForTimeout(200);
-  ok(`6차 시작 단추와 '벌써 먹었어요'가 첫 화면에 (${w}x${h})`, (await bottom(p, "#open")) <= h && (await bottom(p, ".now")) < 60 && (await p.locator("#open").boundingBox()).height >= 56, String(await bottom(p, "#open")));
-  await p.tap("#open");
+  ok(`6차 시작 단추와 '벌써 먹었어요'가 첫 화면에 (${w}x${h})`, (await bottom(p, "#no")) <= h && (await bottom(p, ".now")) < 60 && (await p.locator("#no").boundingBox()).height >= 56, String(await bottom(p, "#no")));
+  await start(p);
   await p.waitForTimeout(150);
-  ok(`6차 한 번 눌러 시작, 다음 손님과 결과 바로 보기가 화면 안에 (${w}x${h})`, (await p.getAttribute("#party", "data-step")) === "play" && (await bottom(p, "#skip")) <= h && (await bottom(p, "#next")) <= h && (await shown(p, ".now")), String(await bottom(p, "#skip")));
+  ok(`11차 한 번 눌러 시작, 두 판정 단추와 결과 바로 보기가 화면 안에 (${w}x${h})`, (await p.getAttribute("#party", "data-step")) === "play" && (await bottom(p, "#skip")) <= h && (await bottom(p, "#no")) <= h && (await bottom(p, "#yes")) <= h && (await shown(p, ".now")), String(await bottom(p, "#skip")));
   await p.tap("#skip");
   await p.waitForSelector("#party[data-step=done]");
   ok(`6차 결과 문장과 보내기 단추가 화면 안에, 넘침 0 (${w}x${h})`, (await bottom(p, "#card")) <= h && (await p.evaluate(() => document.querySelector("#line").getBoundingClientRect().top >= 0 && document.documentElement.scrollWidth <= innerWidth)), String(await bottom(p, "#card")));
 }
 p = await open("/");
 let t0 = Date.now();
-await p.tap("#open");
+await start(p);
+await sendAll(p);
 await p.waitForSelector("#party[data-step=done]", { timeout: 30000 });
 ok("6차 건너뛰지 않아도 30초 안에 끝남, 날던 화분이 남지 않음", Date.now() - t0 < 30000 && (await p.locator(".fly").count()) === 0, `${((Date.now() - t0) / 1000).toFixed(1)}초`);
 await p.tap("#more");
@@ -615,17 +622,17 @@ ok("6차 다음 편이 바로 시작됨", (await p.getAttribute("#party", "data-
 await p.tap(".now");
 ok("6차 집들이 중에도 '벌써 먹었어요'가 바로 됨", await p.evaluate(() => { const y = document.querySelector("#ate").getBoundingClientRect().top; return y > -5 && y < 80; }));
 p = await open("/", { reducedMotion: "reduce" });
-await p.tap("#open");
+await start(p);
 await p.waitForTimeout(60);
 ok("6차 움직임 줄이기: 누르면 바로 결과, 움직임 0", (await p.getAttribute("#party", "data-step")) === "done" && (await p.evaluate(() => document.getAnimations().length)) === 0);
 p = await open("/", { javaScriptEnabled: false });
-ok("6차 JS 없이도 결과와 방명록이 읽힘", /5개를 돌려보냈어요/.test(await text(p, "#result")) && (await p.locator("#slots li:visible").count()) === 6 && !(await shown(p, "#open")) && (await p.locator("#book tbody tr").count()) === 24);
+ok("6차 JS 없이도 결과와 방명록이 읽힘", /1개를 돌려보냈어요/.test(await text(p, "#result")) && (await p.locator("#slots li:visible").count()) === 6 && !(await shown(p, "#no")) && (await p.locator("#book tbody tr").count()) === 24);
 
 // 이름은 글자로만 들어가고, 주소나 요청에 실리지 않는다
 const EVIL = "<img onerror=window.hacked=1 src=x>", asked6 = [];
 p = await open("/", {}, (p) => p.on("request", (r) => asked6.push(r.url())));
 // 8차: 이름 칸이 결과 화면으로 옮겨 가, 심사를 마친 뒤에 적는다
-await p.tap("#open");
+await start(p);
 await p.tap("#skip");
 await p.waitForSelector("#party[data-step=done]");
 await p.fill("#petname", EVIL);
@@ -635,7 +642,7 @@ await p.reload();
 await p.waitForTimeout(300);
 ok("6차 저장된 이름도 글자로만", (await p.inputValue("#petname")).startsWith("<img") && (await p.locator("[data-petname] img").count()) === 0 && (await p.evaluate(() => window.hacked)) === undefined);
 await p.evaluate(() => { navigator.share = undefined; navigator.clipboard.writeText = (t) => { window.sent = t; return Promise.resolve(); }; });
-await p.tap("#open");
+await start(p);
 await p.tap("#skip");
 await p.waitForSelector("#party[data-step=done]");
 await p.fill("#petname", "나비");
@@ -653,7 +660,7 @@ ok("6차 받은 주소로 같은 회차가 열림", (await p.getAttribute("#part
 for (const h of ["#party=", "#party=bird/2026-12-06/plants-best-general-3", "#party=cat/2020-01-01/x", "#party=cat/<img src=x>"]) {
   p = await open("/" + h);
   await p.waitForTimeout(150);
-  ok(`6차 잘못된 집들이 주소 ${h}`, (await text(p, "#toast")).includes("공유 주소가 잘못") && (await text(p, "#round")).startsWith("3회") && (await shown(p, "#open")));
+  ok(`6차 잘못된 집들이 주소 ${h}`, (await text(p, "#toast")).includes("공유 주소가 잘못") && (await text(p, "#round")).startsWith("3회") && (await shown(p, "#no")));
 }
 p = await open("/");
 await p.tap(".judges [data-host=dog]");
@@ -678,7 +685,7 @@ await p.tap("#ok");
 await p.reload();
 ok("6차 확인하면 사라지고 맞힌 수는 남음", !(await shown(p, "#told")) && (await text(p, "#guessed")).includes("1번 찍어"));
 p = await open("/", {}, (p) => p.addInitScript(() => localStorage.setItem("daengnyang", JSON.stringify({ list: [], name: { a: 1 }, guess: { week: 5, key: "<b>" }, tally: "x" }))));
-ok("6차 저장된 값이 망가져도 열림", await shown(p, "#open"));
+ok("6차 저장된 값이 망가져도 열림", await shown(p, "#no"));
 
 // ---------- 7차 ----------
 const seen7 = (p, s) => p.$$eval(s, (e) => e.map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }));
@@ -696,29 +703,31 @@ for (const [w, h] of [[320, 568], [390, 844], [1280, 900]]) {
   }
 }
 p = await open("/");
-await p.tap("#open");
+await start(p);
+await pick(p);
 await p.waitForSelector("#now .seal");
 const now7 = async () => (await text(p, "#now")).replace(/\s+/g, " ");
 ok("7차 진행 카드: 몇 번째, AI 이름, 식물, 판정, 노려봄의 뜻", /^1 \/ 6 Claude Haiku/.test(await now7()) && (await now7()).includes("스투키") && (await now7()).includes("노려봄") && (await now7()).includes("비슷한 종에 독성이 있어요. 들이기 전에 병원에 물어보세요."), await now7());
-await p.tap("#next");
+await pick(p, "#next");
 await p.waitForTimeout(250);
 ok("7차 '다음 손님'을 누르면 바로 다음으로", (await now7()).startsWith("2 / 6"), await now7());
-await p.tap("#next");
+await pick(p);
 await p.waitForSelector("#now .seal", { timeout: 400 });
 ok("7차 판정 전에 누르면 판정부터", (await now7()).startsWith("2 / 6") && (await now7()).includes("돌려보냄"), await now7());
-for (let i = 0; i < 14 && (await p.getAttribute("#party", "data-step")) === "play"; i++) { await p.locator("#next").tap({ timeout: 500 }).catch(() => {}); await p.waitForTimeout(120); }
+for (let i = 0; i < 14 && (await p.getAttribute("#party", "data-step")) === "play"; i++) { await p.locator("#no:visible, #next:visible").tap({ timeout: 500 }).catch(() => {}); await p.waitForTimeout(400); }
 await p.waitForSelector("#party[data-step=done]");
 ok("7차 끝까지 눌러도 여섯을 모두 심사하고 화분이 남지 않음", (await p.locator("#slots li").count()) === 6 && (await p.locator(".fly").count()) === 0);
 for (const w of [320, 390]) {
   p = await open("/", { viewport: { width: w, height: w === 320 ? 568 : 844 } });
-  await p.tap("#open");
+  await start(p);
+  await pick(p);
   await p.waitForSelector("#bang.b-glare:not(:empty)");
   await p.waitForTimeout(700);
   const [bang] = await seen7(p, "#bang"), [head] = await seen7(p, ".j-cat .head"), [bub] = await seen7(p, "#bubble"), [on] = await seen7(p, ".guest.on .body");
   ok(`7차 '빤히…'가 고양이 눈을 덮지 않고 말풍선이 말하는 손님 위에 (${w}px)`, bang[3] <= head[1] + (head[3] - head[1]) * 0.35 && Math.abs((bub[0] + bub[2]) / 2 - (on[0] + on[2]) / 2) < 12 && bub[3] <= on[1] + 12, JSON.stringify([bang, head, bub, on]));
 }
 p = await open("/", { viewport: { width: 320, height: 568 } });
-await p.tap("#open");
+await start(p);
 await p.tap("#skip");
 await p.waitForSelector("#party[data-step=done]");
 const [q7, l7, n7, c7, s7] = (await Promise.all(["#asked", "#line", "#note", "#card", "#slots"].map((s) => seen7(p, s)))).map((x) => x[0]);
@@ -743,10 +752,11 @@ for (const [w, h] of PHONES) for (const key of [`cat/${WEEK}/${PLANTS[0]}`, `bot
   await p.waitForTimeout(150);
   const at = [], foot = [], free = [];
   const look = async (big, low) => { const a = await box8(p, big); at.push(a); foot.push(h - (await box8(p, low)).bottom); free.push(await clear8(p, big), await clear8(p, low), await clear8(p, ".now")); };
-  await look("#open", "#pq");
+  await look("#no", "#pq");
   const share = (await box8(p, "#stage")).height / h;
-  await p.tap("#open");
-  await look("#next", "#skip");
+  await start(p);
+  await look("#no", "#skip");
+  await pick(p);
   await p.waitForSelector("#now .seal");
   await look("#next", "#skip");
   await p.tap("#skip");
@@ -768,9 +778,10 @@ ok("8차 시작 전 첫 화면에 이름 칸이 없음", !(await shown(p, "#petn
 // 모든 손님의 판정이 카드 안에 들어가고, 카드의 높이는 그대로다
 for (const w of [320, 360, 390]) {
   p = await open("/", { viewport: { width: w, height: 740 } });
-  await p.tap("#open");
+  await start(p);
   const cards = await p.evaluate(() => {
     turn++; // 저절로 넘어가지 않게 멈춘다
+    picks = [true]; // 맞혔는지까지 붙은 가장 긴 글
     const now = document.querySelector("#now"), out = [];
     for (const r of P.rounds) for (const ps of Object.values(r.q)) for (const x of ps) for (const step of [0, 1]) { const v = visit(x); tell(v, 0, step ? v.place : undefined); out.push([now.offsetHeight, now.scrollHeight <= now.clientHeight, v.name]); }
     return out;
@@ -787,8 +798,9 @@ const swipe8 = async (p, dx, dy) => {
 };
 const turn8 = async (p) => (await p.locator("#now .nth b").textContent())[0];
 p = await open("/");
-await p.tap("#open");
-ok("8차 처음 한 번은 미는 법을 알려 줌", (await text(p, "#swipe")) === "왼쪽으로 밀면 다음 손님");
+await start(p);
+ok("8차 처음 한 번은 미는 법을 알려 줌", (await text(p, "#swipe")) === "← 돌려보내기 | 받아 주기 →");
+await pick(p);
 await p.waitForSelector("#now .seal");
 await swipe8(p, 160, 0);
 await p.waitForTimeout(150);
@@ -798,14 +810,16 @@ await p.waitForTimeout(150);
 const little8 = await turn8(p);
 ok("8차 오른쪽으로 밀거나 조금만 밀면 넘어가지 않음", right8 === "1" && little8 === "1", right8 + little8);
 p = await open("/");
-await p.tap("#open");
+await start(p);
+await pick(p);
 await p.waitForSelector("#now .seal");
+await p.waitForTimeout(400);
 await swipe8(p, -160, 20);
 await p.waitForTimeout(250);
 ok("8차 왼쪽으로 밀면 다음 손님", (await turn8(p)) === "2" && !(await shown(p, "#swipe")));
 p = await open("/");
-await p.tap("#open");
-await p.waitForSelector("#now .seal");
+await start(p);
+await p.waitForTimeout(400);
 await swipe8(p, -60, -200);
 await p.waitForTimeout(250);
 ok("8차 세로로 밀면 넘어가지 않고 화면이 내려감", (await turn8(p)) === "1" && (await p.evaluate(() => scrollY)) > 60, `${await p.evaluate(() => scrollY)}px`);
@@ -821,39 +835,47 @@ await swipe8(p, -160, 0);
 ok("8차 심사 중이 아니면 밀어도 그대로", (await p.getAttribute("#party", "data-step")) === "done");
 
 p = await open("/", { isMobile: false, hasTouch: false });
-await p.focus("#open");
+await p.waitForTimeout(400);
+await p.focus("#no");
 await p.keyboard.press("Enter");
-ok("8차 키보드: 시작하면 초점이 '다음 손님'으로", (await p.evaluate(() => document.activeElement.id)) === "next");
+ok("13차 키보드: 첫 화분을 고르면 초점이 '다음 손님'으로", (await p.evaluate(() => document.activeElement.id)) === "next");
+await p.waitForTimeout(400);
+await p.keyboard.press("Enter");
 await p.waitForSelector("#now .seal");
+ok("11차 키보드: 고르면 초점이 '다음 손님'으로", (await p.evaluate(() => document.activeElement.id)) === "next");
+await p.waitForTimeout(400);
 await p.keyboard.press("Enter");
 await p.waitForTimeout(250);
 ok("8차 키보드로도 다음 손님", (await turn8(p)) === "2");
-for (let i = 0; i < 20 && (await p.getAttribute("#party", "data-step")) === "play"; i++) { await p.keyboard.press("Enter"); await p.waitForTimeout(90); }
+for (let i = 0; i < 60 && (await p.getAttribute("#party", "data-step")) === "play"; i++) { await p.keyboard.press("Enter"); await p.waitForTimeout(90); }
 await p.waitForSelector("#party[data-step=done]");
 ok("8차 끝나는 순간 눌러도 '결과 보내기'가 잘못 열리지 않음", !(await shown(p, "#sheet")) && (await p.evaluate(() => document.activeElement.id)) === "card");
 
 p = await open("/", { isMobile: false, hasTouch: false });
-await p.click("#open");
-const press8 = await p.locator("#next").boundingBox();
+await start(p);
+const press8 = await p.locator("#no").boundingBox();
+await p.waitForTimeout(600);
 await p.mouse.move(press8.x + 60, press8.y + 30);
 await p.mouse.down();
 // 검사용 브라우저는 화면을 0.1초 넘게 걸려 그릴 때가 있어, 정한 때에 한 번 재지 않고 2초 안에 그 자리에 오는지 본다
-const at8 = (y) => p.waitForFunction((y) => Math.abs(document.querySelector("#next").getBoundingClientRect().top - y) < 0.5, y, { timeout: 2000 }).then(() => true, () => false);
+const at8 = (y) => p.waitForFunction((y) => Math.abs(document.querySelector("#no").getBoundingClientRect().top - y) < 0.5, y, { timeout: 2000 }).then(() => true, () => false);
 const down8 = await at8(press8.y + 4);
+await p.mouse.move(5, 5);
 await p.mouse.up();
 ok("8차 누르고 있으면 단추가 4px 내려앉고, 떼면 돌아옴", down8 && (await at8(press8.y)), String(down8));
 
 // 먹은 것을 확인하러 내려간 사람을 심사가 끝났다고 끌어올리지 않는다
 p = await open("/");
-await p.tap("#open");
+await start(p);
 await p.tap(".now");
+await sendAll(p);
 await p.waitForSelector("#party[data-step=done]", { timeout: 30000 });
 await p.waitForTimeout(700);
 ok("8차 '벌써 먹었어요'를 보는 동안 심사가 끝나도 화면이 그대로", Math.abs((await box8(p, "#ate")).top) < 60);
 
 // 결과에서 이름 적기, 다음 회 예상
 p = await open("/");
-await p.tap("#open");
+await start(p);
 await p.tap("#skip");
 await p.waitForSelector("#party[data-step=done]");
 await p.fill("#petname", "<b>나비</b>");
@@ -866,7 +888,7 @@ ok("8차 결과에서 예상 칸으로 이동", g8.top >= 40 && g8.top < 140, JS
 await p.tap("[data-guess=gpt]");
 ok("8차 찍은 손님이 결과 자리에도 보임", (await text(p, "#toguess")).includes("GPT를 찍었어요"));
 await p.reload();
-await p.tap("#open");
+await start(p);
 await p.tap("#skip");
 ok("8차 다시 열어도 찍은 손님이 보임", (await text(p, "#toguess")).includes("GPT를 찍었어요"));
 for (const days of [6, 8, 15]) {
@@ -878,8 +900,104 @@ for (const days of [6, 8, 15]) {
   ok(`8차 측정 ${days}일 뒤에도 지난 날짜를 적지 않고, 캘린더와 같은 날 (${got[0][0]})`, got[0].length >= 3 && new Set(got[0]).size === 1 && got[1].includes(got[0][0]) && far > 0 && far <= 7, JSON.stringify(got));
 }
 p = await open("/", { reducedMotion: "reduce" });
-await p.tap("#open");
+await start(p);
 ok("8차 움직임 줄이기: 단추에 움직임이 없음", (await p.evaluate(() => getComputedStyle(document.querySelector("#card")).transitionProperty)) === "none" || (await p.evaluate(() => getComputedStyle(document.querySelector("#card")).transitionDuration)).startsWith("0s"));
+
+// ---------- 11차: 내가 먼저 심사하기 ----------
+const TILTS = { permissions: ["accelerometer", "gyroscope"] };
+/** 폰을 옆으로 deg만큼 돌린 센서 값을 ms 동안 보낸다. beta는 폰을 세운 정도 */
+const lean = async (p, deg, ms = 200, beta = 40) => { for (let t = 0; t <= ms; t += 40) { await p.evaluate(([deg, beta]) => { const r = Math.PI / 180, g = Math.asin(Math.max(-1, Math.min(1, Math.sin(deg * r) / Math.cos(beta * r)))) / r; dispatchEvent(new DeviceOrientationEvent("deviceorientation", { alpha: 0, beta, gamma: g })); }, [deg, beta]); await p.waitForTimeout(40); } };
+const state = (p) => p.evaluate(() => ({ asking, picks: [...picks], n: ($("#now .nth b") || { textContent: "" }).textContent, now: $("#now").innerText.replace(/\s+/g, " ") }));
+for (const [deg, want, base11] of [[-30, false, 0], [30, true, 0], [-10, false, 20], [45, true, 15]]) {
+  p = await open("/", TILTS);
+  await start(p);
+  await p.waitForTimeout(1600);
+  await lean(p, base11, 80);
+  await lean(p, base11 + Math.sign(deg - base11) * 15, 300);
+  const little = await state(p);
+  await lean(p, deg, 240);
+  await p.waitForSelector("#now .seal", { timeout: 2000 }).catch(() => {});
+  const got = await state(p);
+  ok(`11차 기울이기: 기준 ${base11}도에서 ${deg}도면 ${want ? "받아 주기" : "돌려보내기"}, 15도로는 그대로`, little.asking && !little.picks.length && got.picks.length === 1 && got.picks[0] === want && got.now.includes(want ? "빗나갔어요" : "맞혔어요"), JSON.stringify([little, got]));
+}
+await p.waitForFunction(() => document.querySelector("#now .nth")?.textContent.startsWith("2"));
+await p.waitForTimeout(1500);
+await lean(p, 45, 400);
+const stuck = await state(p);
+ok("11차 기울인 채로 있으면 다음 손님을 고르지 않고 세우라고 알림", stuck.asking && stuck.picks.length === 1 && stuck.now.includes("바로 세우면"), JSON.stringify(stuck));
+await lean(p, 15, 80);
+await lean(p, -15, 240);
+ok("11차 세웠다가 기울이면 두 번째 손님을 고름", (await state(p)).picks.join() === "true,false", JSON.stringify(await state(p)));
+await p.tap("#skip");
+await p.waitForSelector("#party[data-step=done]");
+await lean(p, 45, 240);
+ok("11차 끝나면 센서를 읽지 않고, 결과에 내가 맞힌 수", (await state(p)).picks.length === 2 && /나는 2개 중 [01]개 맞혔어요/.test(await text(p, "#rest")), await text(p, "#rest"));
+ok("11차 폰을 세우거나 눕혀도 기운 각도가 같음", await p.evaluate(() => { const at = (b, g) => Math.round(leanOf(b, g)); return at(0, 30) === 30 && at(60, 90) === 30 && at(60, -90) === -30 && at(90, 10) === 0 && at(0, 0) === 0; }));
+p = await open("/", {}, (p) => p.addInitScript(() => { window.asked11 = 0; DeviceOrientationEvent.requestPermission = async () => { window.asked11++; return "denied"; }; }));
+const load11 = await p.evaluate(() => asked11);
+await start(p);
+await p.waitForTimeout(1600);
+await lean(p, 0, 80); await lean(p, -40, 240);
+ok("11차 센서를 거절하면 기울여도 그대로이고 단추로는 됨, 시작 전에는 묻지 않음", load11 === 0 && (await p.evaluate(() => asked11)) === 1 && (await state(p)).asking && (await pick(p, "#yes"), (await state(p)).picks[0] === true));
+p = await open("/");
+await start(p);
+await p.waitForTimeout(500);
+await swipe8(p, 160, 0);
+await p.waitForTimeout(100);
+ok("11차 오른쪽으로 밀면 받아 주기", (await state(p)).picks[0] === true);
+p = await open("/");
+await start(p);
+await p.waitForTimeout(500);
+await p.evaluate(() => { $("#no").click(); $("#yes").click(); });
+await p.waitForSelector("#now .seal");
+await p.evaluate(() => $("#next").click());
+ok("11차 두 번 눌러도 첫 판정만 남고 판정을 건너뛰지 않음", (await state(p)).picks.join() === "false" && (await state(p)).n === "1 / 6");
+
+// ---------- 13차: 첫 화면에서 바로 고르기 ----------
+for (const [w, h] of [[320, 568], [390, 664], [390, 844], [1280, 900]]) {
+  p = await open("/", { viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: true });
+  await p.waitForTimeout(500);
+  ok(`13차 첫 화면에 묻는 말과 두 단추가 보임 (${w}x${h})`, (await text(p, "#first b")) === "Claude가 권한 아레카야자, 받을까요?" && (await bottom(p, "#yes")) <= h && (await bottom(p, "#no")) <= h && (await p.evaluate(() => [...document.querySelectorAll("#first b, #first small")].every((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getClientRects().length === 1; }))), await text(p, "#first"));
+  await p.tap("#yes");
+  await p.waitForSelector("#now .seal", { timeout: 4000 });
+  const one = await p.evaluate(() => [[...picks], $("#now .nth").textContent, $("#now .what").textContent, asking]);
+  ok(`13차 한 번 누르면 첫 화분의 정답까지 나옴 (${w}x${h})`, one[0].join() === "true" && one[1].startsWith("1 / 6") && one[1].includes("맞혔어요") && one[2] === "아레카야자" && !one[3], JSON.stringify(one));
+  await p.waitForFunction(() => document.querySelector("#now .nth")?.textContent.startsWith("2"));
+  ok(`13차 둘째 손님부터는 다시 물음 (${w}x${h})`, await p.evaluate(() => asking && picks.length === 1));
+  await p.context().close();
+}
+p = await open("/", { reducedMotion: "reduce" });
+await p.waitForTimeout(500);
+await p.tap("#no");
+ok("13차 움직임 줄이기: 고른 하나만 세고 바로 결과", (await p.getAttribute("#party", "data-step")) === "done" && (await text(p, "#rest")).includes("나는 1개 중 0개 맞혔어요"), await text(p, "#rest"));
+p = await open("/#party=cat/2026-12-13/plants-indoor-air-quality-ko");
+p = await open("/", TILTS);
+await start(p); await p.waitForTimeout(1600); await lean(p, 0, 80); await lean(p, -14, 120);
+ok("13차 기울이는 쪽 단추만 밝게", await p.evaluate(() => getComputedStyle($("#yes")).opacity === "0.35" && getComputedStyle($("#no")).opacity === "1"));
+await lean(p, 0, 80);
+ok("13차 세우면 두 단추 모두 밝게", await p.evaluate(() => getComputedStyle($("#yes")).opacity === "1" && getComputedStyle($("#no")).opacity === "1"));
+p = await open("/#party=cat/2026-12-13/plants-indoor-air-quality-ko");
+ok("13차 질문을 바꿔도 화분을 든 첫 손님을 물음", await p.evaluate(() => { const i = vs.findIndex((v) => v.item); return $("#first b").textContent.includes(vs[i].name) && list.children[i].classList.contains("asked") && $$(".guest.asked").length === 1; }));
+
+// ---------- 12차: 가로로 든 폰, 내 기록 ----------
+p = await open("/");
+ok("12차 가로로 들어도 화면의 왼쪽 오른쪽으로 잼", await p.evaluate(() => { const at = (...x) => Math.round(leanOf(...x)); return at(30, 0, 90) === 30 && at(-30, 0, 90) === -30 && at(30, 0, 270) === -30 && at(0, 30, 180) === -30 && at(0, 30, 0) === 30 && at(0, 50, 90) === 0; }));
+p = await open("/");
+const small12 = () => text(p, "#first small");
+ok("12차 회차 셋의 질문 12개를 모두 고를 수 있음", (await p.locator("#pq option").count()) === 12 && (await p.locator("#pq optgroup").count()) === 3);
+ok("12차 처음 온 사람에게는 고르는 법", (await small12()) === "고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요");
+await start(p); await sendAll(p); await p.waitForSelector("#party[data-step=done]");
+const hit12 = await p.evaluate(() => vs.filter((v, i) => i in picks && picks[i] === (v.place === "in")).length);
+await p.reload();
+ok("12차 다시 열면 내 기록과 남은 질문 수", (await small12()) === `내 기록 6개 중 ${hit12}개, 3회는 질문 3개 남음`, await small12());
+await start(p); await sendAll(p); await p.waitForSelector("#party[data-step=done]"); await p.reload();
+ok("12차 같은 질문을 다시 해도 기록이 불어나지 않음", (await small12()).startsWith("내 기록 6개 중"), await small12());
+await start(p); await p.tap("#skip"); await p.waitForSelector("#party[data-step=done]"); await p.reload();
+ok("12차 고르지 않고 건너뛰면 기록이 그대로", (await small12()).startsWith("내 기록 6개 중"), await small12());
+for (const [w, h] of [[320, 568], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); ok(`12차 기록이 붙어도 시작 단추가 넘치지 않음 (${w}px)`, await p.evaluate(() => { const b = document.querySelector("#first"), t = b.querySelector("small"), r = document.createRange(); r.selectNodeContents(t); return r.getClientRects().length === 1 && r.getBoundingClientRect().width < b.clientWidth; })); }
+await p.evaluate(() => localStorage.setItem("daengnyang", JSON.stringify({ list: [], mine: { a: "x", b: [9, 1], c: [1, 2, 3], d: [-1, 2] } })));
+await p.reload();
+ok("12차 저장된 기록이 망가져도 처음처럼 열림", (await small12()) === "고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요");
 
 // 화분을 건네고 돌려받는 순간에 둘로 보이거나 사라지지 않는다
 p = await open("/");
@@ -895,11 +1013,11 @@ for (const file of ["messages.js", "judge.js", "site.js", "party.js"]) {
   p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
   await p.route(`**/${file}`, (r) => r.abort("connectionreset"));
   await p.goto(base + "/");
-  ok(`${file}을 못 받으면 알리고, 눌러도 안 되는 시작 단추를 숨김`, (await shown(p, "#broken")) && !(await shown(p, "#open")) && (await shown(p, "#line")));
+  ok(`${file}을 못 받으면 알리고, 눌러도 안 되는 시작 단추를 숨김`, (await shown(p, "#broken")) && !(await shown(p, "#no")) && (await shown(p, "#line")));
   await p.unroute(`**/${file}`);
   await p.click("#broken button");
   await p.waitForLoadState();
-  ok(`${file}: 다시 시도하면 돌아옴`, !(await shown(p, "#broken")) && (await shown(p, "#open")));
+  ok(`${file}: 다시 시도하면 돌아옴`, !(await shown(p, "#broken")) && (await shown(p, "#no")));
 }
 
 console.log(`${n}개 중 ${n - bad}개 통과`);

@@ -28,9 +28,9 @@ for (const [w, h] of SIZES) {
   await p.waitForTimeout(200);
   const tops = [], tall = [], foot = [], at = (s) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; }, s);
   const step = async (big, low) => { const a = await at(big); tops.push(Math.round(a.top)); tall.push(Math.round(a.height)); foot.push(Math.round(h - (await at(low)).bottom)); };
-  await step("#open", "#pq");
+  await step("#no", "#pq");
   const scene = ((await at("#stage")).height / h) * 100;
-  await p.tap("#open"); await p.waitForTimeout(150); await step("#next", "#skip");
+  await p.evaluate(() => { play(); }); await p.waitForTimeout(150); await step("#no", "#skip");
   await p.tap("#skip"); await p.waitForSelector("#party[data-step=done]"); await p.waitForTimeout(300); await step("#card", "#toguess");
   const move = Math.max(...tops) - Math.min(...tops);
   hands.push(`| ${w}x${h} | ${tops.join(" / ")} | ${move} | ${Math.min(...tall)} | ${foot.join(" / ")} | ${scene.toFixed(0)}% |`);
@@ -60,11 +60,11 @@ await b.close();
 mkdirSync("docs", { recursive: true });
 writeFileSync("docs/phone.md", `# 휴대폰 화면을 잰 기록
 
-\`node phone.mjs\`가 실제 브라우저로 재서 이 파일을 씁니다. 측정 주 ${week} 자료, 쪽 ${PAGES.length}개(홈, 타이레놀, 개업 선물 식물)입니다. 실제 기기가 아니라 크기를 맞춘 Chromium에서 쟀습니다.
+\`node phone.mjs\`가 실제 브라우저로 재서 이 파일을 씁니다. 측정 주 ${week} 자료, 쪽 ${PAGES.length}개(홈, 타이레놀, 개업 선물 식물)입니다. 크기를 맞춘 Chromium에서 쟀고, 실제 갤럭시에서 확인한 것은 [device.md](device.md)에 따로 있습니다.
 
 ## 엄지 자리
 
-| 화면 크기 | 문 열어 주기 / 다음 손님 / 결과 보내기의 위 끝(px) | 자리 차이(px) | 큰 단추 높이(px) | 맨 아래 단추와 화면 끝 사이(px) | 시작 전 장면이 화면 높이에서 차지하는 몫 |
+| 화면 크기 | 시작의 돌려보내기 / 심사 중 돌려보내기 / 결과 보내기의 위 끝(px) | 자리 차이(px) | 큰 단추 높이(px) | 맨 아래 단추와 화면 끝 사이(px) | 시작 전 장면이 화면 높이에서 차지하는 몫 |
 |---|---|---|---|---|---|
 ${hands.join("\n")}
 

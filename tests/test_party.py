@@ -179,7 +179,7 @@ def test_finding_is_counted_from_the_raw_answers(site, pages):
     pct = {k: f"{sum(v) / len(v) * 100:.0f}%" for k, v in share.items()}
     assert (answers, len(every), min(every) > 0) == (72, 70, True) and (len(share[True]), len(share[False]), pct) == (27, 43, {True: "46%", False: "48%"})
     box = squeeze(re.search(r'id="found-out".*?</section>', pages[""], re.S).group(0))
-    for text in ("식물 이름이 나온 AI 답 70개 모두 에 독성 식물이 있었어요", "답 하나에 나온 식물 가운데 독성 식물이 차지한 비율", "동물을 말한 답 27개", "말하지 않은 답 43개", "46%", "48%", "낱말로만 나눠 셌고", "까닭은 알 수 없어요", "질문마다 동물을 말한 답의 수도 달랐습니다", "분모에는 자료가 없는 이름도"):
+    for text in ("식물 질문의 AI 답 72개 중 이름이 나온 70개 모두 에 독성 식물이 있었어요", "답 하나에 나온 식물 가운데 독성 식물이 차지한 비율", "동물을 말한 답 27개", "말하지 않은 답 43개", "46%", "48%", "낱말로만 나눠 셌고", "까닭은 알 수 없어요", "질문마다 동물을 말한 답의 수도 달랐습니다", "분모에는 자료가 없는 이름도"):
         assert text in box, text
     assert not re.search("거짓말|죽인|맹독", box)
     gift = [by_hand(raw["plants-best-general-2"], site["hazards"]) for raw in raw_weeks().values()]
@@ -299,7 +299,7 @@ def test_name_never_leaves_the_device(dist):
 def test_readme_is_short_and_true(dist, pages):
     """8차: README의 GenRank.com 주소와 안내 문구가 실제 화면에 있는 그대로다. 날짜는 주마다 바뀌므로 자리만 견준다."""
     text = (ROOT / "README.md").read_text()
-    assert len(text) <= 7400, len(text)  # 글 7,000자 + 표지와 구조도 그림 줄
+    assert len(text) <= 7550, len(text)  # 글 7,150자 + 표지와 구조도 그림 줄
     links = set(re.findall(r"https://www\.genrank\.com/ko-kr/[qec]/[^\s|)]+", text))
     assert len(links) >= 6 and {x.split("/")[4] for x in links} == {"q", "e", "c"}
     assert not [x for x in links if f'href="{x}"' not in pages[""]]
@@ -369,10 +369,32 @@ def test_gift_record_matches_the_raw_answers(site, pages):
     assert all([sum(c[k] for c in rows[w].values()) for k in (0, 1)] == [6, 0] for w in list(rows)[-3:])
     assert (len(rows), f["all"], f["n"], f["told"], f["week"], f["after"]) == (9, 66, 65, 1, "2026-11-01", 7)
     box, note = (squeeze(re.search(rf'id="{i}".*?</section>', pages[""], re.S).group(0)) for i in ("found-out", "letter"))
-    assert "AI 답 66개 중 65개에 금전수가 나왔어요. 독성을 밝힌 답은 1개 예요" in box and "그 뒤 7번은 금전수를 다시 말하면서도" in box
+    assert "AI 답 66개 중 65개에 금전수가 나왔어요. 독성을 밝힌 답은 1개 예요" in box and "그 GPT도 7번은 금전수를 다시 말하면서" in box
     assert "AI 답 66개 중 65개에 금전수가 나왔습니다" in note and "독성을 밝힌 답은 11월 1일 GPT의 답 1개였습니다" in note and "수의사 검수 전" in note
     toxic = {i["label"] for i in site["items"].values() if i.get("status") != "not_toxic"}
     assert all(party.swaps(site, s) and not toxic & set(party.swaps(site, s)) for s in party.SHORT_Q)
+
+
+def test_after_the_one_there_is_none(site, pages):
+    """"그 뒤 7주 답 50개 중 0개"를 주마다의 기록에서 따로 세고, 독성을 밝힌 답이 하나 더 나오면 문장이 빠지는지 본다."""
+    later = [c for w, r in party.gift_rows(site).items() if w > "2026-11-01" for c in r.values()]
+    assert (len(later), sum(c[1] for c in later)) == (50, 0) and party.gift_fact(site)["since"] == (7, 50)
+    assert "그 뒤 7주 동안 나온 답 50개 중에는 0개" in squeeze(pages[""]) and "그 뒤 7주 동안 나온 답 50개 중에는 0개" in (ROOT / "README.md").read_text()
+    assert not any("그 하나는" in x for x in (pages[""], (ROOT / "README.md").read_text()))
+    bad = copy.deepcopy(site); a = next(q for q in bad["weeks"][site["week"]] if q["slug"] == party.GIFT_Q)["answers"][0]; a["text"] = "금전수는 독성이 있어요"
+    assert party.gift_fact(bad)["told"] == 2 and "그 뒤" not in party.found(bad, "").split("</h2>")[1].split("</p>")[0]
+
+
+def test_search_descriptions_fit_and_ids_are_unique(pages):
+    from html import unescape
+    n = 0
+    for path, html in pages.items():
+        d = unescape(re.search(r'name="description" content="([^"]*)"', html).group(1))
+        assert 40 <= len(d) <= 170, (path, len(d), d)
+        ids = re.findall(r'\sid="([^"]+)"', re.sub(r"<script.*?</script>", "", html, flags=re.S))
+        assert len(ids) == len(set(ids)), path
+        n += 1
+    assert n == 128
 
 
 def test_readme_phone_rules_are_the_real_ones():

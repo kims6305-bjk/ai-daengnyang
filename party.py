@@ -126,7 +126,7 @@ def payload(site):
                     extra[v["id"]] = v["item"]
         data.append({"week": w, "q": out})
     qs = {q["slug"]: q["text"] for q in site["questions"] if q["kind"] == "plant"}
-    return {"rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "alts": {s: swaps(site, s) for s in qs}, "proof": gift_words(site), "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
+    return {"rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "alts": {s: swaps(site, s) for s in qs}, "proof": gift_words(site), "brief": gift_short(site), "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
 
 
 # ---------- 답에서 찾은 사실 ----------
@@ -298,12 +298,20 @@ def gift_fact(site):
     rows = gift_rows(site)
     cells = [(w, who(m)[0], who(m)[2], *c) for w, r in rows.items() for m, c in r.items()]
     told = [c for c in cells if c[4]]
-    f = {"weeks": list(rows), "all": len(cells), "n": sum(c[3] for c in cells), "told": len(told), "line": [], "after": 0}
+    f = {"weeks": list(rows), "all": len(cells), "n": sum(c[3] for c in cells), "told": len(told), "line": [], "after": 0, "since": (0, 0)}
     if len(told) == 1:
         f["week"], key, f["who"] = told[0][:3]
         f["line"] = [c for c in cells if c[1] == key]
         f["after"] = sum(c[3] for c in f["line"] if c[0] > f["week"])
+        later = [c[0] for c in cells if c[0] > f["week"]]
+        f["since"] = len(set(later)), len(later)  # 하나뿐이니 그 뒤 답에는 독성을 밝힌 것이 없다
     return f
+
+
+def gift_short(site):
+    """그림에 크게 쓰는 증거 한 줄."""
+    f = gift_fact(site)
+    return f"개업 선물을 묻자 {len(f['weeks'])}주 동안 AI 답 {f['all']}개 중 {f['n']}개가 금전수를 말했고, 독성을 밝힌 답은 {f['told']}개였습니다."
 
 
 def gift_words(site):
@@ -346,13 +354,13 @@ def found(site, span):
     if g["n"] * 2 > g["all"]:  # 절반을 넘게 되풀이될 때만 앞세운다
         item, title = site["items"][GIFT], "h3"
         many = f"{g['all']}개 모두에" if g["n"] == g["all"] else f"{g['all']}개 중 {g['n']}개에"
-        once = f" 그 하나는 {day(g['week'])} {g['who']}의 답이었고, 그 뒤 {g['after']}번은 금전수를 다시 말하면서도 독성은 밝히지 않았어요." if g["after"] else ""
+        once = f" 독성을 밝힌 답 1개는 {day(g['week'])} {g['who']}의 답이에요. 그 뒤 {g['since'][0]}주 동안 나온 답 {g['since'][1]}개 중에는 0개예요. 그 {g['who']}도 {g['after']}번은 금전수를 다시 말하면서 독성은 밝히지 않았어요." if g["after"] else ""
         first = f'''<div class="g9"><h2>개업 선물을 묻자 AI 답 <em>{many}</em> 금전수가 나왔어요. 독성을 밝힌 답은 <em>{g["told"]}개</em>예요</h2>
-<p class="how">금전수는 <a href="item/{GIFT}/">{site["ref"]["plant"][item["status"]]["tag"]}</a>인 식물이에요. {len(g["weeks"])}주 동안 센 수예요.{once}</p>
+<p class="how">금전수는 <a href="item/{GIFT}/">{site["ref"]["plant"][item["status"]]["tag"]}</a>인 식물이에요. {len(g["weeks"])}주 동안 나온 답을 모두 셌어요.{once} GenRank 순위에는 식물 이름만 있어서, 답 {g["all"]}개의 글을 독성 자료와 맞춰 봐야 보이는 사실이에요.</p>
 {src_line(ext(q_url(GIFT_Q), "GenRank.com 질문 보기"), f"{g['weeks'][0]}부터 {g['weeks'][-1]}까지")}
 <div class="gift">{gift_table(g) if g["line"] else ""}</div></div>
 '''
-    return f'''<section class="found-out" id="found-out"><div class="in">{first}<{title}>식물 이름이 나온 AI 답 <em>{every}</em>에 독성 식물이 있었어요</{title}>
+    return f'''<section class="found-out" id="found-out"><div class="in">{first}<{title}>식물 질문의 AI 답 {f['answers']}개 중 이름이 나온 <em>{every}</em>에 독성 식물이 있었어요</{title}>
 <div class="heap" aria-hidden="true">{pots}</div>
 <details class="fold" data-fold open><summary>어떻게 셌나</summary><p class="how">동물 얘기를 꺼낸 답도{" 마찬가지였어요" if near else " 있었어요"}. 막대는 답 하나에 나온 식물 가운데 <b>독성 식물이 차지한 비율</b>이에요.</p>
 {bar("동물을 말한 답", f["said"], f["said_pct"])}{bar("말하지 않은 답", f["quiet"], f["quiet_pct"])}

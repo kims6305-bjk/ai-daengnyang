@@ -651,7 +651,7 @@ await p.waitForSelector("#sheet[open]");
 const card = await p.$eval("#sheet img", async (i) => { await i.decode(); return [i.naturalWidth, i.naturalHeight, i.alt, i.src.slice(0, 5)]; });
 ok("6차 결과 카드: 크기와 문장의 수", card[0] === 1080 && card[1] === 1350 && card[3] === "blob:" && card[2].startsWith("나비가 집사에게 내용증명을 보냈어요") && card[2].includes("화분 6개 중 6개는 독성이 있거나"), card.join(" "));
 const drawn = await p.evaluate(async () => { const say = [], old = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { say.push(t); return old.call(this, t, ...a); }; await window.eval("card()"); CanvasRenderingContext2D.prototype.fillText = old; return say; });
-ok("6차 카드에 그린 글자: 수, 여섯 식물, 출처, 검수 전", drawn.includes("내용증명") && drawn.join(" ").includes("6개 중 6개는 독성이 있거나") && drawn.join(" ").includes("66개 중 65개에 금전수가") && truth[`${WEEK}/${PLANTS[0]}`].every(([name]) => drawn.includes(name)) && drawn.some((t) => t.includes("GenRank.com") && t.includes(WEEK) && t.includes("수의사 검수 전")), drawn.join(" / "));
+ok("6차 카드에 그린 글자: 수, 여섯 식물, 출처, 검수 전", drawn.includes("내용증명") && drawn.join(" ").includes("6개 중 6개는 독성이 있거나") && drawn.join(" ").includes("66개 중 65개가 금전수를") && truth[`${WEEK}/${PLANTS[0]}`].every(([name]) => drawn.includes(name)) && drawn.some((t) => t.includes("GenRank.com") && t.includes(WEEK)) && drawn.some((t) => t.includes("수의사 검수 전")), drawn.join(" / "));
 await p.tap("#send");
 const sent = await p.evaluate(() => window.sent), url6 = sent.slice(sent.indexOf("http"));
 ok("6차 보내는 주소에 이름이 없음", url6.endsWith(`#party=cat/${WEEK}/${PLANTS[0]}`) && !decodeURIComponent(url6).includes("나비") && asked6.every((u) => !/나비|onerror/.test(decodeURIComponent(u))) && asked6.every((u) => u.startsWith(base) || u.startsWith("blob:") || u.startsWith("data:")), url6);
@@ -714,7 +714,8 @@ ok("7차 '다음 손님'을 누르면 바로 다음으로", (await now7()).start
 await pick(p);
 await p.waitForSelector("#now .seal", { timeout: 400 });
 ok("7차 판정 전에 누르면 판정부터", (await now7()).startsWith("2 / 6") && (await now7()).includes("돌려보냄"), await now7());
-for (let i = 0; i < 14 && (await p.getAttribute("#party", "data-step")) === "play"; i++) { await p.locator("#no:visible, #next:visible").tap({ timeout: 500 }).catch(() => {}); await p.waitForTimeout(400); }
+// 컴퓨터가 바쁘면 누름이 빗나간다. 횟수가 아니라 시간으로 끊는다
+for (const end = Date.now() + 60000; Date.now() < end && (await p.getAttribute("#party", "data-step")) === "play"; ) { await p.locator("#no:visible, #next:visible").tap({ timeout: 500 }).catch(() => {}); await p.waitForTimeout(400); }
 await p.waitForSelector("#party[data-step=done]");
 ok("7차 끝까지 눌러도 여섯을 모두 심사하고 화분이 남지 않음", (await p.locator("#slots li").count()) === 6 && (await p.locator(".fly").count()) === 0);
 for (const w of [320, 390]) {
@@ -757,8 +758,8 @@ l15 = await act15(false, "both");
 const wrong15 = await p.evaluate(() => [vs.filter((v) => v.place !== "in").map((v) => v.name), vs.filter((v) => v.place === "in").map((v) => v.name)]);
 ok("15차 모두 틀리면 받은 화분과 돌려보낸 화분을 이름으로 따짐, 공동 명의", l15.title.includes("항의") && l15.from.includes("공동 명의") && wrong15.flat().every((n) => l15.fact.includes(n)) && l15.fact.includes(`${wrong15[0].length}개를 들였습니다`) && l15.ask.startsWith("문제의 화분은"), JSON.stringify(l15));
 ok("15차 편지가 보이고 옆으로 안 넘침", (await shown(p, "#letter")) && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)));
-const fit15 = await p.evaluate(async () => { const at = [], old = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, x, y) { at.push([t, x, y, this.measureText(t).width]); return old.call(this, t, x, y); }; await card(); CanvasRenderingContext2D.prototype.fillText = old; return at.filter((a) => a[1] === 190); });
-ok("15차 그림의 편지 글이 편지지 안에 들어감", fit15.length > 6 && fit15.every(([, x, y, w]) => y < 1015 && x + w <= 1036), JSON.stringify(fit15.filter(([, x, y, w]) => y >= 1015 || x + w > 1036)));
+const fit15 = await p.evaluate(async () => { const at = [], old = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, x, y) { at.push([t, x, y, this.measureText(t).width]); return old.call(this, t, x, y); }; await card(); CanvasRenderingContext2D.prototype.fillText = old; return at.filter((a) => a[1] === 194); });
+ok("15차 그림의 편지 글이 편지지 안에 들어감", fit15.length > 6 && fit15.every(([, x, y, w]) => y < 968 && x + w <= 1036), JSON.stringify(fit15.filter(([, x, y, w]) => y >= 968 || x + w > 1036)));
 l15 = await act15(null, "dog");
 ok("15차 고르지 않았으면 집사를 탓하지 않음", l15.title === "AI가 말한 화분에 대한 경고" && l15.from === "개" && !l15.fact.includes("집사는"), JSON.stringify(l15));
 p = await open("/");
@@ -911,7 +912,8 @@ await p.fill("#petname", "<b>나비</b>");
 ok("8차 결과에서 이름을 적으면 문장이 바뀌고 글자로만 들어감", (await text(p, "#line")).startsWith("<b>나비</b>가 화분 6개 중") && (await p.locator("#line b").count()) === 0);
 ok("8차 다음 회 단추에 다음 측정일", /^12월 27일쯤 측정\s*다음 회 찍어 두기$/.test(await text(p, "#toguess")), await text(p, "#toguess"));
 await p.tap("#toguess");
-await p.waitForTimeout(1200);
+await p.waitForFunction(() => { const y = document.querySelector("#guess").getBoundingClientRect().top; return y >= 40 && y < 140; }, null, { timeout: 6000 }).catch(() => {});
+await p.waitForTimeout(300);
 const g8 = await box8(p, "#guess");
 ok("8차 결과에서 예상 칸으로 이동", g8.top >= 40 && g8.top < 140, JSON.stringify(g8));
 await p.tap("[data-guess=gpt]");

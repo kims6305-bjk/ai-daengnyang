@@ -8,11 +8,17 @@ const jpg = (path) => ({ path, type: "jpeg", quality: 82 });
 const b = await chromium.launch();
 
 const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ko-KR" })).newPage();
-const top = (page, s) => page.evaluate((s) => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 44); }, s);
+// 자리에 닿은 것을 보고 찍는다. 못 닿으면 실패한다
+const top = async (page, s) => { await jump(page, s); await page.waitForTimeout(300); await page.waitForFunction((s) => { const y = document.querySelector(s).getBoundingClientRect().top; return Math.abs(y - 44) < 3 || scrollY + innerHeight >= document.documentElement.scrollHeight - 2; }, s, { timeout: 5000 }); };
+const jump = (page, s) => page.evaluate((s) => { document.documentElement.style.scrollBehavior = "auto"; scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 44); }, s);
 const ready = async (page, path) => { await page.goto("about:blank"); await page.goto(base + path); await page.evaluate(() => document.fonts.ready); await page.waitForTimeout(300); };
 // 화분 심사: 시작 전, 탁 치는 순간, 결과, 결과 카드, 선물이 쌓인 방, 예상이 맞았을 때
 await ready(phone, "/");
 await phone.screenshot(jpg("assets/shots/party-ready.jpg"));
+// 심사를 끝내면 휴대폰에서는 이 칸이 접힌다(phone.css). 그 전에 찍는다
+await top(phone, ".g9");
+await phone.screenshot(jpg("assets/shots/finding.jpg"));
+await ready(phone, "/");
 await phone.evaluate(() => { $("#pq").value = `${DATA.party.rounds.slice(-1)[0].week}/houseplants-easiest-care-ko`; ready(); });
 await phone.waitForTimeout(500); await phone.tap("#no"); await phone.waitForFunction(() => document.querySelector("#now .nth")?.textContent.startsWith("2")); await phone.waitForTimeout(1500); await phone.tap("#no");
 await phone.waitForSelector("#bang.b-out:not(:empty)");
@@ -28,8 +34,8 @@ await phone.waitForSelector("#sheet[open]");
 await phone.waitForTimeout(400);
 await phone.screenshot(jpg("assets/shots/party-card.jpg"));
 await phone.tap("#shut");
-await top(phone, "#found-out");
-await phone.screenshot(jpg("assets/shots/finding.jpg"));
+await phone.waitForFunction(() => !document.querySelector("#sheet").open);
+await phone.waitForTimeout(400);
 await top(phone, "#nest");
 await phone.screenshot(jpg("assets/shots/nest.jpg"));
 await phone.evaluate(() => localStorage.setItem("daengnyang", JSON.stringify({ list: [], name: "나비", guess: { week: DATA.party.rounds.slice(-2)[0].week, key: "gpt" } })));

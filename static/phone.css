@@ -181,3 +181,5 @@
 
 /* 내용증명이 나오면 바로 아래의 개업 선물 발견은 편지의 증거와 같은 말이라 접는다 */
 @media (max-width: 899px) { .js .party[data-step=done] ~ .found-out .g9 { display: none; } }
+
+@media (max-width: 899px) { .g9 .how { margin-top: 2px; } .g9 .gift { margin-top: 4px; } }  /* 한 문장 늘어난 만큼 여백을 줄여 홈을 7,000px 안에 둔다 */

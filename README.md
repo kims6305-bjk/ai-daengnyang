@@ -12,9 +12,9 @@ AI가 권한 화분을 집에 들이기 전에 우리 집 고양이나 개가 �
 
 ## 답에서 찾은 것
 
-**개업 선물로 좋은 식물을 묻자, 9주 동안 AI 답 66개 중 65개에 금전수가 나왔습니다. 독성을 밝힌 답은 1개입니다.** 그 하나는 11월 1일 GPT의 답이고, 같은 AI도 그 뒤 7번은 금전수를 다시 말하면서 독성은 밝히지 않았습니다. 매주 쌓인 답을 이어 봐야 보입니다(10-25~12-20). 금전수는 NC State가 중간 독성으로 분류하고 ASPCA도 [독성 식물로 꼽은](docs/limits.md) 식물입니다. 수는 `party.py`의 `gift_fact()`가 셉니다. ([원문](https://www.genrank.com/ko-kr/q/plants-best-general-2))
+**개업 선물로 좋은 식물을 묻자, 9주 동안 AI 답 66개 중 65개에 금전수가 나왔습니다. 독성을 밝힌 답은 1개입니다.** 그 1개는 11월 1일 GPT의 답이고, 그 뒤 7주 동안 나온 답 50개 중에는 0개입니다. 그 GPT도 7번은 금전수를 다시 말하면서 독성은 밝히지 않았습니다. 매주 쌓인 답을 이어 봐야 보입니다(10-25~12-20). 금전수는 NC State가 중간 독성으로 분류하고 ASPCA도 [독성 식물로 꼽은](docs/limits.md) 식물입니다. 수는 `party.py`의 `gift_fact()`가 세고, 11월까지 주마다의 기록은 `shared/gift.json`, 12월 답 원문은 `shared/genrank*`에 있습니다. ([원문](https://www.genrank.com/ko-kr/q/plants-best-general-2))
 
-식물 질문 4개를 합치면 이름이 나온 답 70개 모두에 독성 식물이 있었습니다(조심하라고 꺼낸 이름 포함).
+식물 질문 4개의 답 72개 중 이름이 나온 70개 모두에 독성 식물이 있었습니다(조심하라고 꺼낸 이름 포함).
 
 <img src="assets/shots/finding.jpg" width="230" alt="답 66개 중 65개에 금전수가 나왔고 독성을 밝힌 답은 1개라는 제목과 9주 기록">
 
@@ -100,7 +100,7 @@ node tests/browser.mjs http://localhost:8000    # 실제로 눌러 보는 확인
 |---|---|---|---|
 | 화분 심사의 여섯 손님 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/plants-best-general-3 | 2026-12-20 |
 | 심사한 식물 하나하나 | 아레카야자, 몬스테라 등 이름 | https://www.genrank.com/ko-kr/e/%EB%AA%AC%EC%8A%A4%ED%85%8C%EB%9D%BC | 2026-12-20 |
-| 독성 식물이 있던 답 70개 | GenRank.com 식물 질문 | https://www.genrank.com/ko-kr/c/animals-plants | 12-06, 12-13, 12-20 |
+| 답 72개 중 독성 식물이 있던 70개 | GenRank.com 식물 질문 | https://www.genrank.com/ko-kr/c/animals-plants | 12-06, 12-13, 12-20 |
 | 개업 선물 답 66개의 금전수 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/plants-best-general-2 | 10-25부터 12-20까지 9주 |
 | 선반의 두통약 이름 | GenRank.com 질문 보기 | https://www.genrank.com/ko-kr/q/health-otc-best-pain-relief | 2026-12-20 |
 | 동물을 말한 약 답의 수 | 약 질문 | https://www.genrank.com/ko-kr/c/products-health-otc | 2026-12-20 |

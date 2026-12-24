@@ -202,7 +202,7 @@ html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-st
 .stamps { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; font-size: 13px; text-align: center; }
 .stamps caption { font-size: 13px; text-align: left; color: #c8d1dc; }
 .stamps :is(th, td) { padding: 3px 0; border-top: 1px solid #ffffff40; font-weight: 400; vertical-align: top; line-height: 1.25; letter-spacing: -.04em; word-break: keep-all; }
-.stamps td b { display: inline-block; padding: 1px 4px; letter-spacing: 0; border: 2px solid var(--floor); border-radius: 4px; font: 400 14px/1.2 var(--disp); color: var(--floor); rotate: -4deg; }
+.stamps td b { display: inline-block; padding: 2px 3px; border: 2px solid var(--floor); border-radius: 4px; font: 400 14px/1.2 var(--disp); color: var(--floor); rotate: -4deg; }
 .stamps small { display: block; margin-top: 2px; font-size: 13px; }
 .found-out h3 { margin-top: 10px; font: 400 18px/1.25 var(--disp); }
 .found-out h3 + .heap { margin-top: 6px; }
@@ -333,7 +333,7 @@ html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-st
 .l-kind { font: 400 17px/1 var(--disp); color: #a92417; }
 .letter .paw { position: absolute; top: 14px; right: 14px; width: 56px; height: 56px; fill: #a92417; rotate: 12deg; }
 .letter h2 { margin: 6px 64px 4px 0; font: 400 25px/1.2 var(--disp); word-break: keep-all; text-wrap: balance; }
-.gift .stamps td b { padding: 0 3px; font-size: 13px; rotate: none; }
+.gift .stamps td b { padding: 1px; font-size: 13px; rotate: none; }
 .l-to { font-size: 15px; }
 .l-to .nb { margin-left: 10px; }
 .letter ol { margin: 12px 0 0; padding: 0; list-style: none; }

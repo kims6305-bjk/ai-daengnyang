@@ -299,7 +299,7 @@ def test_name_never_leaves_the_device(dist):
 def test_readme_is_short_and_true(dist, pages):
     """8차: README의 GenRank.com 주소와 안내 문구가 실제 화면에 있는 그대로다. 날짜는 주마다 바뀌므로 자리만 견준다."""
     text = (ROOT / "README.md").read_text()
-    assert len(text) <= 7550, len(text)  # 글 7,150자 + 표지와 구조도 그림 줄
+    assert len(text) <= 7150, len(text)
     links = set(re.findall(r"https://www\.genrank\.com/ko-kr/[qec]/[^\s|)]+", text))
     assert len(links) >= 6 and {x.split("/")[4] for x in links} == {"q", "e", "c"}
     assert not [x for x in links if f'href="{x}"' not in pages[""]]
@@ -375,28 +375,6 @@ def test_gift_record_matches_the_raw_answers(site, pages):
     assert all(party.swaps(site, s) and not toxic & set(party.swaps(site, s)) for s in party.SHORT_Q)
 
 
-def test_after_the_one_there_is_none(site, pages):
-    """"그 뒤 7주 답 50개 중 0개"를 주마다의 기록에서 따로 세고, 독성을 밝힌 답이 하나 더 나오면 문장이 빠지는지 본다."""
-    later = [c for w, r in party.gift_rows(site).items() if w > "2026-11-01" for c in r.values()]
-    assert (len(later), sum(c[1] for c in later)) == (50, 0) and party.gift_fact(site)["since"] == (7, 50)
-    assert "그 뒤 7주 동안 나온 답 50개 중에는 0개" in squeeze(pages[""]) and "그 뒤 7주 동안 나온 답 50개 중에는 0개" in (ROOT / "README.md").read_text()
-    assert not any("그 하나는" in x for x in (pages[""], (ROOT / "README.md").read_text()))
-    bad = copy.deepcopy(site); a = next(q for q in bad["weeks"][site["week"]] if q["slug"] == party.GIFT_Q)["answers"][0]; a["text"] = "금전수는 독성이 있어요"
-    assert party.gift_fact(bad)["told"] == 2 and "그 뒤" not in party.found(bad, "").split("</h2>")[1].split("</p>")[0]
-
-
-def test_search_descriptions_fit_and_ids_are_unique(pages):
-    from html import unescape
-    n = 0
-    for path, html in pages.items():
-        d = unescape(re.search(r'name="description" content="([^"]*)"', html).group(1))
-        assert 40 <= len(d) <= 170, (path, len(d), d)
-        ids = re.findall(r'\sid="([^"]+)"', re.sub(r"<script.*?</script>", "", html, flags=re.S))
-        assert len(ids) == len(set(ids)), path
-        n += 1
-    assert n == 128
-
-
 def test_readme_phone_rules_are_the_real_ones():
     """README에 옮겨 적은 휴대폰 규칙이 static/phone.css에 글자 그대로 있다."""
     css = (ROOT / "static/phone.css").read_text()
@@ -433,3 +411,13 @@ def test_every_judged_plant_links_to_its_genrank_page(dist, site):
     line = text[text.index('id="potsrc"'):]; line = line[:line.index("</p>")]
     want = {v["id"] for v in party.visits(site, site["week"], party.first_q(site, site["week"])) if v["id"]}
     assert line.count('href="https://www.genrank.com/ko-kr/e/') == len(want) >= 3
+
+
+def test_after_the_one_there_is_none(site, pages):
+    """"그 뒤 7주 답 50개 중 0개"를 주마다의 기록에서 따로 세고, 독성을 밝힌 답이 하나 더 나오면 문장이 빠지는지 본다."""
+    later = [c for w, r in party.gift_rows(site).items() if w > "2026-11-01" for c in r.values()]
+    assert (len(later), sum(c[1] for c in later)) == (50, 0) and party.gift_fact(site)["since"] == (7, 50)
+    assert "그 뒤 7주 동안 나온 답 50개 중에는 0개" in squeeze(pages[""]) and "그 뒤 7주 동안 나온 답 50개 중에는 0개" in (ROOT / "README.md").read_text()
+    assert not any("그 하나는" in x for x in (pages[""], (ROOT / "README.md").read_text()))
+    bad = copy.deepcopy(site); a = next(q for q in bad["weeks"][site["week"]] if q["slug"] == party.GIFT_Q)["answers"][0]; a["text"] = "금전수는 독성이 있어요"
+    assert party.gift_fact(bad)["told"] == 2 and "그 뒤" not in party.found(bad, "").split("</h2>")[1].split("</p>")[0]

@@ -511,7 +511,7 @@ def eaten(site, q=None, item=None):
             fields += f'<label>얼마나 <input id="muchtext" placeholder="{"잎 한 장" if item["kind"] == "plant" else "한 장, 조금"}"></label>'
     else:
         choco = " data-choco" if q and q["kind"] == "chocolate" else ""
-        fields = f'''<label>무엇을 <input id="what" list="what-names" placeholder="포장에 적힌 이름" autocomplete="off"{choco}></label><datalist id="what-names"></datalist>
+        fields = f'''<label>무엇을 <input id="what" list="names" placeholder="포장에 적힌 이름" autocomplete="off"{choco}></label><datalist id="names"></datalist>
 <label id="f-cacao" hidden>카카오 <span><input id="cacao" type="number" inputmode="numeric" min="1" max="100" placeholder="포장 확인"> %</span></label>
 <p class="bad" id="badcacao" role="alert" hidden>{MSG["cacao"]}</p>
 <label id="f-much" hidden>먹은 양 <span><input id="much" type="number" inputmode="decimal" min="0" step="any" placeholder="모르면 비움" autocomplete="off"> <b id="unit">정</b></span></label>
@@ -604,20 +604,7 @@ def edges(site, item):
     return f'<h3>{josa(h(item["unit"]), "이/가")} 기준에 닿는 몸무게</h3><ul class="edges">{"".join(out)}</ul>{f"""<p class="src">{species(site, item)}</p>""" if species(site, item) else ""}' if out else ""
 
 
-def brief(desc, room=155):
-    """검색 결과에 보일 길이로 줄인다. 문장 가운데를 자르지 않고, 줄이면 괜찮다는 뜻이 아니라는 말로 끝맺는다."""
-    if len(desc) <= room:
-        return desc
-    tail, out = f" 기준보다 낮아도 {NOT_OK}" if "mg/kg" in desc else f" 목록에 없어도 {NOT_OK}", ""
-    for s in re.split(r"(?<=[.?!]) ", desc):
-        if out and len(out) + 1 + len(s) + len(tail) > room:
-            break
-        out = f"{out} {s}".strip()
-    return out if out.endswith(NOT_OK) else out + tail
-
-
 def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
-    desc = brief(desc)
     up = "../" * path.count("/")
     og = og if (ROOT / "assets/og" / og).exists() else "home.jpg"
     data = json.dumps({"week": site["week"], "ref": site["ref"], "items": {**(extra or {}), **{i: site["items"][i] for i in ids}}, **(more or {})},

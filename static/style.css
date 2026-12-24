@@ -52,7 +52,7 @@ h1.q { font-size: 25px; }
 .sub { margin-top: 4px; font-size: 14.500px; line-height: 1.45; color: var(--soft); }
 .claim { margin-top: 7px; font-size: 16px; font-weight: 700; line-height: 1.42; letter-spacing: -.035em; text-wrap: pretty; }
 .claim span { white-space: nowrap; }
-.claim b { display: inline-block; margin-right: 2px; padding: 1px 8px; line-height: 1.3; letter-spacing: 0; background: var(--ink); color: var(--paper); border-radius: 4px; }
+.claim b { margin-right: 2px; padding: 0 6px 1px; background: var(--ink); color: var(--paper); border-radius: 4px; }
 .lead:has(.pet[aria-pressed=true]) :is(.sub, .claim) { display: none; }
 .nb { white-space: nowrap; }
 .crumb { font-size: 14px; color: var(--soft); }
@@ -253,9 +253,7 @@ footer a { margin: -6px 0; }
 .much { margin-top: 8px; font-size: 21px; font-weight: 800; letter-spacing: -.05em; line-height: 1.25; }
 .times { margin-top: 7px; font-size: 21px; font-weight: 800; letter-spacing: -.05em; line-height: 1.25; }
 .times small { display: block; font-size: 14px; font-weight: 600; letter-spacing: -.03em; line-height: 1.35; }
-.duel > div { display: flex; flex-direction: column; }
-.duel > div > .dose { margin-top: auto; }  /* 두 동물의 막대를 같은 높이에 */
-.duel .dose { padding-top: 8px; font-size: 14px; line-height: 1.45; }
+.duel .dose { margin-top: 8px; font-size: 14px; line-height: 1.45; }
 .duel .note { margin-top: 8px; }
 .tiny { margin-top: 6px; font-size: 14px; line-height: 1.45; color: var(--soft); }
 

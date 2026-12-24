@@ -550,9 +550,9 @@ async function loadIndex() {
 $$("[data-who]").forEach((b) => b.addEventListener("click", () => { if (me.pet === "both") { ate = b.dataset.who; script(); } else if (me.pet !== b.dataset.who) choose(b.dataset.who); }));
 
 function names() {
-  if (!$("#what-names")) return;
+  if (!$("#names")) return;
   const all = (index ? index.items : Object.values(DATA.items)).filter((i) => i.kind);
-  $("#what-names").innerHTML = all.map((i) => `<option value="${esc(i.product || i.label)}">`).join("");
+  $("#names").innerHTML = all.map((i) => `<option value="${esc(i.product || i.label)}">`).join("");
 }
 
 /** 적은 이름을 자료의 항목으로 잇는다. 없으면 null. */

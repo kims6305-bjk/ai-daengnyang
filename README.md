@@ -1,7 +1,5 @@
 # AI는 우리 집에 댕냥이가 있는 걸 몰라요
 
-![ai-daengnyang](docs/images/cover.png)
-
 <img src="assets/shots/party-ready.jpg" width="300" alt="고양이 앞에 손님 여섯이 화분을 들고 섰고, 첫 화분을 받을지 묻는 휴대폰 첫 화면">
 
 AI가 권한 화분을 집에 들이기 전에 우리 집 고양이나 개가 심사합니다. 첫 화면에서 바로 첫 화분을 고르고, 다음부터는 **폰을 왼쪽으로 기울여 돌려보내거나 오른쪽으로 기울여 받습니다.** 고를 때마다 우리 아이가 정답을 알려 줍니다. 단추와 밀기로도 됩니다. 화분은 GenRank.com이 주마다 재는 실제 AI 답에서 맨 먼저 나온 식물이고, 정답은 독성 자료와 맞춘 것입니다. 집에 있는 식물, 약, 초콜릿도 이름으로 찾아볼 수 있습니다. 수의사 검수 전입니다.
@@ -134,15 +132,6 @@ GENRANK_API_KEY=... python3 weekly_update.py
 ## 주소와 검색
 
 홈 1쪽, 질문 `/q/<slug>/` 20쪽, 항목 `/item/<id>/` 107쪽이 저마다 제목, 설명, 공유 그림, 대표 주소를 가집니다. `sitemap.xml`에 128쪽이 모두 있고, 판정과 출처는 JavaScript 없이도 읽힙니다.
-
-## 한눈에 보는 동작
-
-<img src="docs/tour/tour.gif" alt="고양이와 개가 심사하는 화분 — AI가 권한 식물을 독성 자료와 맞춰, 우리 집에 들여도 되는지 알려 준다" width="960">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/tour/map-dark.png">
-  <img src="docs/tour/map-light.png" alt="고양이와 개가 심사하는 화분 — AI가 권한 식물을 독성 자료와 맞춰, 우리 집에 들여도 되는지 알려 준다">
-</picture>
 
 ## 한계
 

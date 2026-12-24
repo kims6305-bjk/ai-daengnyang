@@ -369,7 +369,6 @@ function letter() {
     title: took.length ? "허락 없이 받은 화분에 대한 항의" : missed.length ? "돌려보낸 화분에 대한 유감" : mine ? "이번 심사에 대한 확인" : "AI가 말한 화분에 대한 경고",
     from: me.name || { cat: "고양이", dog: "개", both: "고양이, 개 (공동 명의)" }[host],
     fact,
-    brief: `${took.length ? "그 화분은 치워 주십시오. " : ""}${alts.length ? `새로 들이려면 비독성 목록에 있는 ${alts.join(", ")} 중에서 골라 주십시오.` : "이번 주 답에는 비독성 식물이 없으니 들이지 말아 주십시오."}`,
     ask: took.length ? `문제의 화분은 ${we === "저" ? "제" : we}가 닿지 못하는 곳으로 치워 주십시오. ${pick}` : pick,
     due: `다음 측정일인 ${$("#toguess [data-next]").textContent}까지`,
   };
@@ -385,7 +384,7 @@ function cardArt() {
   const names = [...new Set([...vs.filter((v) => v.item).map((v) => v.item.shape), "soil"])];
   const defs = names.map((n) => { const s = $(`#a-${n}`).cloneNode(true); s.setAttribute("overflow", "visible"); return s.outerHTML; }).join("");
   const judges = (host === "both" ? ["cat", "dog"] : [host]).map((a, i) => { const el = $(`.j-${a}`).cloneNode(true), w = host === "both" ? 190 : 270; el.setAttribute("x", 26 + i * 146); el.setAttribute("y", 1306 - (w * 220) / 210); el.setAttribute("width", w); el.setAttribute("height", (w * 220) / 210); return el.outerHTML; }).join("");
-  const pots = vs.map((v, i) => (v.item ? `<g transform="translate(${POT(i) + 6} 1162)rotate(${v.place === "out" ? 84 : v.place === "glare" ? 14 : 0} 46 46)"><use href="#a-${v.item.shape}" width="92" height="92"/></g>` : "")).join("");
+  const pots = vs.map((v, i) => (v.item ? `<g transform="translate(${POT(i)} 1150)rotate(${v.place === "out" ? 84 : v.place === "glare" ? 14 : 0} 52 52)"><use href="#a-${v.item.shape}" width="104" height="104"/></g>` : "")).join("");
   const face = letter().title.endsWith("확인") ? "glad" : "glare";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><style>.e{display:none}.e-${face}{display:inline}</style>${defs}
 <path d="M0 0h1080v1350H0z" fill="#f7a98f"/><path d="${[...Array(14)].map((_, i) => `M${i * 80} 0h40v1350h-40z`).join("")}" fill="#f9b7a0"/><path d="M40 36h1000v1020H40z" fill="#fffdf4" stroke="#15241d" stroke-width="5"/>
@@ -406,22 +405,21 @@ async function card() {
   const write = (text, x, y, size, room, face = "sans-serif", color = "#15241d", align = "left") => { g.textAlign = align; g.fillStyle = color; do font(size--, face); while (g.measureText(text).width > room && size > 12); g.fillText(text, x, y); };
   write("내용증명", 80, 128, 78, 700, "Jua");
   write(l.title, 80, 196, 46, 750, "Jua");
-  write(`보낸 이 ${l.from}, 받는 이 집사`, 80, 246, 34, 750);
-  write(`“${P.qs[slug][0]}”`, 80, 292, 34, 920, "sans-serif", "#5b3d22");
+  write(`보낸 이 ${l.from}, 받는 이 집사`, 80, 246, 30, 920);
+  write(`“${P.qs[slug][0]}”`, 80, 288, 28, 920, "sans-serif", "#5b3d22");
   // 편지가 길면 본문 글자를 줄여 편지지 안에 넣는다
-  const rows = [["사실", l.fact], ["증거", P.brief], ["요구", l.brief], ["기한", l.due]];
-  let size = 53, set;
-  do { font(--size); set = rows.map(([k, t]) => [k, wrap(t, 810)]); } while (set.reduce((h, [, t]) => h + t.length * size * 1.36 + 16, 0) > 610 && size > 20);
-  let y = 348;
+  const rows = [["사실", l.fact], ["증거", P.proof], ["요구", l.ask], ["기한", l.due]];
+  let size = 34, set;
+  do { font(--size); set = rows.map(([k, t]) => [k, wrap(t, 800)]); } while (set.reduce((h, [, t]) => h + t.length * size * 1.42 + 18, 0) > 650 && size > 20);
+  let y = 340;
   for (const [k, text] of set) {
-    write(k, 76, y, size + 3, 104, "Jua", "#a92417");
-    for (const t of text) { write(t, 194, y, size, 816); y += size * 1.36; }
-    y += 16;
+    write(k, 80, y, size + 3, 100, "Jua", "#a92417");
+    for (const t of text) { write(t, 190, y, size, 820); y += size * 1.42; }
+    y += 18;
   }
-  write(`출처: GenRank.com ${week} 답`, 1012, 996, 32, 660, "sans-serif", "#4a3a10", "right");
-  write("재미로 쓴 편지, 수의사 검수 전", 1012, 1036, 32, 660, "sans-serif", "#4a3a10", "right");
-  write(`${{ cat: "고양이", dog: "개", both: "고양이와 개" }[host]}의 판정`, 350, 1092, 30, 400, "Jua");
-  vs.forEach((v, i) => { write(v.name || "빈손", POT(i) + 52, 1122, 25, 104, "Jua", "#15241d", "center"); write(SAYS[v.place], POT(i) + 52, 1149, 23, 104, "sans-serif", "#15241d", "center"); });
+  write(`출처: GenRank.com ${week} 답. 재미로 쓴 편지이고 수의사 검수 전`, 1010, 1036, 24, 660, "sans-serif", "#4a3a10", "right");
+  write(`${{ cat: "고양이", dog: "개", both: "고양이와 개" }[host]}의 판정`, 350, 1088, 24, 400, "Jua");
+  vs.forEach((v, i) => { write(v.name || "빈손", POT(i) + 52, 1118, 23, 106, "Jua", "#15241d", "center"); write(SAYS[v.place], POT(i) + 52, 1143, 20, 106, "sans-serif", "#15241d", "center"); });
   write("ai-daengnyang.vercel.app", 1044, 1318, 30, 600, "Jua", "#fff", "right");
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }

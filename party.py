@@ -126,7 +126,7 @@ def payload(site):
                     extra[v["id"]] = v["item"]
         data.append({"week": w, "q": out})
     qs = {q["slug"]: q["text"] for q in site["questions"] if q["kind"] == "plant"}
-    return {"rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "alts": {s: swaps(site, s) for s in qs}, "proof": gift_words(site), "brief": gift_short(site), "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
+    return {"rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "alts": {s: swaps(site, s) for s in qs}, "proof": gift_words(site), "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
 
 
 # ---------- 답에서 찾은 사실 ----------
@@ -306,12 +306,6 @@ def gift_fact(site):
         later = [c[0] for c in cells if c[0] > f["week"]]
         f["since"] = len(set(later)), len(later)  # 하나뿐이니 그 뒤 답에는 독성을 밝힌 것이 없다
     return f
-
-
-def gift_short(site):
-    """그림에 크게 쓰는 증거 한 줄."""
-    f = gift_fact(site)
-    return f"개업 선물을 묻자 {len(f['weeks'])}주 동안 AI 답 {f['all']}개 중 {f['n']}개가 금전수를 말했고, 독성을 밝힌 답은 {f['told']}개였습니다."
 
 
 def gift_words(site):

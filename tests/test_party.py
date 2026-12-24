@@ -299,7 +299,7 @@ def test_name_never_leaves_the_device(dist):
 def test_readme_is_short_and_true(dist, pages):
     """8차: README의 GenRank.com 주소와 안내 문구가 실제 화면에 있는 그대로다. 날짜는 주마다 바뀌므로 자리만 견준다."""
     text = (ROOT / "README.md").read_text()
-    assert len(text) <= 7000, len(text)
+    assert len(text) <= 7400, len(text)  # 글 7,000자 + 표지와 구조도 그림 줄
     links = set(re.findall(r"https://www\.genrank\.com/ko-kr/[qec]/[^\s|)]+", text))
     assert len(links) >= 6 and {x.split("/")[4] for x in links} == {"q", "e", "c"}
     assert not [x for x in links if f'href="{x}"' not in pages[""]]

@@ -1,0 +1,225 @@
+{
+  "title": "고양이와 개가 심사하는 화분",
+  "tagline": "AI가 권한 식물을 독성 자료와 맞춰, 우리 집에 들여도 되는지 알려 준다",
+  "lang": "ko",
+  "zones": [
+    {
+      "id": "z0",
+      "name": "자료"
+    },
+    {
+      "id": "z1",
+      "name": "모으기"
+    },
+    {
+      "id": "z2",
+      "name": "계산"
+    },
+    {
+      "id": "z3",
+      "name": "사이트"
+    },
+    {
+      "id": "z4",
+      "name": "우리 집"
+    }
+  ],
+  "parts": [
+    {
+      "id": "ai",
+      "zone": "z0",
+      "name": "실제 AI 답",
+      "does": "GenRank.com이 매주 모은 식물 추천",
+      "paths": [],
+      "outside": true
+    },
+    {
+      "id": "tox",
+      "zone": "z0",
+      "name": "독성 자료",
+      "does": "식물·약·초콜릿이 고양이와 개에게 위험한지 적어 둔 자료",
+      "paths": [
+        "shared/hazards.json"
+      ],
+      "outside": false
+    },
+    {
+      "id": "week",
+      "zone": "z1",
+      "name": "주간 갱신",
+      "does": "매주 새 답이 나오면 다시 받아 온다",
+      "paths": [
+        "weekly_update.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "pick",
+      "zone": "z2",
+      "name": "심사할 화분",
+      "does": "AI마다 맨 먼저 말한 식물을 고른다",
+      "paths": [
+        "party.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "judge",
+      "zone": "z2",
+      "name": "판정",
+      "does": "독성 자료를 보고 들여도 되는지 가른다",
+      "paths": [
+        "judge.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "build",
+      "zone": "z3",
+      "name": "페이지 만들기",
+      "does": "판정과 근거를 담은 화면을 미리 만든다",
+      "paths": [
+        "build.py"
+      ],
+      "outside": false
+    },
+    {
+      "id": "phone",
+      "zone": "z4",
+      "name": "내 휴대폰",
+      "does": "휴대폰을 기울여 화분을 받거나 돌려보낸다",
+      "paths": [
+        "static/party.js"
+      ],
+      "outside": false
+    }
+  ],
+  "links": [
+    {
+      "from": "ai",
+      "to": "week",
+      "says": "이번 주 답",
+      "proof": {
+        "path": "weekly_update.py",
+        "quote": "with urllib.request.urlopen(req, timeout=30) as r:"
+      }
+    },
+    {
+      "from": "week",
+      "to": "pick",
+      "says": "저장한 답",
+      "proof": {
+        "path": "weekly_update.py",
+        "quote": "party.save(build.load(new), new / \"parties.json\")"
+      }
+    },
+    {
+      "from": "pick",
+      "to": "judge",
+      "says": "식물 이름",
+      "proof": {
+        "path": "party.py",
+        "quote": "j = judge(item, \"cat\", 4, site[\"ref\"])"
+      }
+    },
+    {
+      "from": "tox",
+      "to": "judge",
+      "says": "위험 기준",
+      "proof": {
+        "path": "build.py",
+        "quote": "\"ref\": reference(hazards)"
+      }
+    },
+    {
+      "from": "judge",
+      "to": "build",
+      "says": "판정 결과",
+      "proof": {
+        "path": "build.py",
+        "quote": "f'<span class=\"tag\" data-tag=\"{h(r[\"id\"])}\">{judge(item, \"cat\", 4, site[\"ref\"])[\"tag\"]}</span>')"
+      }
+    },
+    {
+      "from": "build",
+      "to": "phone",
+      "says": "완성된 화면",
+      "proof": {
+        "path": "build.py",
+        "quote": "(tmp / path / \"index.html\").write_text(html)"
+      }
+    }
+  ],
+  "stories": [
+    {
+      "name": "화분 하나 심사하기",
+      "beats": [
+        {
+          "part": "ai",
+          "text": "여러 AI가 식물을 추천한 답이 있다"
+        },
+        {
+          "part": "week",
+          "text": "이번 주 답을 받아 저장한다"
+        },
+        {
+          "part": "pick",
+          "text": "AI마다 맨 먼저 말한 식물을 고른다"
+        },
+        {
+          "part": "judge",
+          "text": "독성 자료와 맞춰 들여도 되는지 가른다"
+        },
+        {
+          "part": "build",
+          "text": "판정과 근거를 화면에 담는다"
+        },
+        {
+          "part": "phone",
+          "text": "폰을 기울여 고르면 정답을 알려 준다"
+        }
+      ]
+    },
+    {
+      "name": "위험한지 가르기",
+      "beats": [
+        {
+          "part": "tox",
+          "text": "식물마다 확인한 독성 자료를 적어 둔다"
+        },
+        {
+          "part": "judge",
+          "text": "자료가 없으면 안전하다고 하지 않는다"
+        }
+      ]
+    }
+  ],
+  "built": {
+    "files": {
+      "build.py": {
+        "at": "build.py",
+        "id": "ca9b5f5165d972775b6ac39ceb526883e967ba74"
+      },
+      "judge.py": {
+        "at": "judge.py",
+        "id": "e74aab59be43de2b78a0b0d2cdeef7b8a9d68aba"
+      },
+      "party.py": {
+        "at": "party.py",
+        "id": "3197e9a05201f1cf33e57534704fc51bae4dfa16"
+      },
+      "shared/hazards.json": {
+        "at": "shared/hazards.json",
+        "id": "18f045a5d6e7b6d4ad2d61e5447b234ddb095669"
+      },
+      "static/party.js": {
+        "at": "static/party.js",
+        "id": "af21481011845088bf34c806bfa14d55ac3e91c4"
+      },
+      "weekly_update.py": {
+        "at": "weekly_update.py",
+        "id": "f8a3fa62397d11f4ba42d7791db96c8ab866f1d7"
+      }
+    }
+  }
+}

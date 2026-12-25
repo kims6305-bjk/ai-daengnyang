@@ -18,16 +18,17 @@ jobs:
       - run: python3 weekly_update.py
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
-      - name: 새 주일 때만 커밋
+      - name: 새 주이거나 실패 기록이 바뀌었을 때만 커밋
+        if: always() # API가 실패해도 failed.json을 올려 화면에 바로 알린다
         run: |
           git add -A shared
           if git diff --cached --quiet; then
-            echo "새 측정 주가 없어 커밋하지 않습니다."
+            echo "바뀐 자료가 없어 커밋하지 않습니다."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "새 측정 주 자료 반영"
+          git commit -m "측정 자료 또는 갱신 실패 기록 반영"
           git push
       # 푸시하면 Vercel이 배포한다. 그 신호가 빠진 적이 있어, 실제 주소의 측정 주가 안 바뀌면 배포를 직접 부르고 다시 본다. 새 주가 없는 날에도 확인한다.
       - name: 실제 주소에 최신 측정 주가 떴는지 확인

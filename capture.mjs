@@ -116,7 +116,7 @@ await desk.waitForTimeout(500);
 await desk.screenshot(jpg("assets/shots/desktop.jpg"));
 
 const og = await (await b.newContext({ viewport: { width: 1200, height: 630 }, locale: "ko-KR" })).newPage();
-const paths = [...readFileSync("dist/sitemap.xml", "utf8").matchAll(/<loc>https?:\/\/[^/]+\/(.*?)<\/loc>/g)].map((m) => m[1].match(/(q|item)\/[^/]+\/$/)?.[0] || "");
+const paths = [...readFileSync("dist/sitemap.xml", "utf8").matchAll(/<loc>https?:\/\/[^/]+\/(.*?)<\/loc>/g)].map((m) => m[1].match(/(q|item|c)\/[^/]+\/$/)?.[0] || "");
 for (const p of paths) {
   const [kind, id] = p.split("/");
   await og.goto("about:blank");

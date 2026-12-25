@@ -12,7 +12,7 @@ from urllib.parse import quote, urlsplit
 import art
 import party
 from judge import CHOCO_BAR, CHOCO_G, NOT_OK, PET, RANGE, against, before, cacao_text, gram_edge, hits, josa, judge, mgkg, num, polite, ratio, reference, same, weight_edge
-from links import GR, cat_links, categories, ext, q_url, src_line
+from links import GR, cat_links, categories, ext, q_url, src_line, week_list
 from spell import SPELL, key_of, lookup
 
 ROOT = Path(__file__).resolve().parent
@@ -195,6 +195,7 @@ def load(data=SHARED):
             "compare": compare, "fresh": fresh, "weeks": weeks, "history": dict(sorted(history.items())), "ref": reference(hazards),
             "quotes": json.loads((data / "quotes.json").read_text()) if (data / "quotes.json").exists() else []}
     site["parties"] = party.rounds(site, data / "parties.json")
+    site["failed"] = json.loads((data / "failed.json").read_text())["on"] if (data / "failed.json").exists() else None
     site["gift"] = json.loads((data / "gift.json").read_text())
     return site
 
@@ -496,7 +497,7 @@ def groups(site, q, up, rows, full, first=True, title=None):
     more = ""
     if not full:
         more = (f'<p class="acts"><a class="btn" href="{up}q/{q["slug"]}/">{f"나머지 {rest}가지까지 까닭 보기" if rest else "하나씩 까닭 보기"}</a> '
-                f'<button type="button" class="send" data-send="scene">이 결과 보내기</button></p>')
+                f'<button type="button" class="send" data-send="scene">이 결과 보내기</button> <a class="orig" href="{q_url(q["slug"])}" rel="noopener">GenRank.com 원문, {site["week"]} 측정</a></p>')
     return f'''<div class="groups{"" if full else " short"}" data-q="{q["slug"]}" data-kind="{q["kind"]}"{"" if first else " data-later"}>{head}
 <div class="cols">{"".join(out)}</div>{more}{source(site, q) if full else ""}</div>'''
 
@@ -607,7 +608,7 @@ def edges(site, item):
 def page(site, base, path, title, desc, body, ids, og, more=None, extra=None):
     up = "../" * path.count("/")
     og = og if (ROOT / "assets/og" / og).exists() else "home.jpg"
-    data = json.dumps({"week": site["week"], "ref": site["ref"], "items": {**(extra or {}), **{i: site["items"][i] for i in ids}}, **(more or {})},
+    data = json.dumps({"week": site["week"], **({"failed": site["failed"]} if site["failed"] else {}), "ref": site["ref"], "items": {**(extra or {}), **{i: site["items"][i] for i in ids}}, **(more or {})},
                       ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     shapes = {*re.findall(r"#a-(\w+)", body), *art.VIEW, "soil", "dust"} if path else art.SYMBOLS
     return f'''<!doctype html>
@@ -804,12 +805,12 @@ def mention_section(site):
                 cell[1] += 1
     lines = "".join(f'<tr><th scope="row">{h(m)}</th><td>{x[False][1]}개 중 {x[False][0]}개</td><td>{x[True][1]}개 중 {x[True][0]}개</td></tr>' for m, x in sorted(who.items()))
     by = f'<table class="said-t by"><thead><tr><th scope="col">AI 서비스별</th><th scope="col">약·초콜릿 답</th><th scope="col">식물 답</th></tr></thead><tbody>{lines}</tbody></table>'
-    return f'''<section class="band said" id="said"><h2>약과 초콜릿은 심사 없이 치워 두세요</h2>
+    return f'''<section class="band said" id="said"><h2>약과 초콜릿은 판정을 기다리지 말고 치워 두세요</h2>
 {claim(site)}
 <details class="fold" data-fold open><summary>그 한 개와 실제 중독 신고 보기</summary>{quote}{calls_table(site)}
 <p>{span}에서 같은 질문 {len(site["questions"])}개에 나온 답입니다. 고양이, 강아지, 반려동물, 반려견, 반려묘라는 낱말이 들어 있는지만 셌습니다. 낱말이 없었다고 AI가 모른다는 뜻은 아닙니다.</p>
 <details class="who-said"><summary>측정한 주와 AI 서비스마다 보기</summary><p>굵은 점이 동물 낱말이 든 답입니다.</p><div class="said-all">{body}</div>{by}</details></details>
-{source(site)}</section>'''
+{src_line(cat_links(site["questions"]), week_list(list(site["weeks"])))}</section>'''
 
 
 def pill_bar(site, item, animal, kg, top):
@@ -855,7 +856,7 @@ def home(site, base):
                 hit, blind = sum(hit_by_default(site, r["id"]) for r in c["new"]), sum(not known(site, r) for r in c["new"])
                 note = f"새 이름 {len(c['new'])} · 걸림 {hit} · 대조 못 함 {blind}"
             lis += f'<li><a href="q/{q["slug"]}/">{h(q["text"])}</a> <span>{note} · {origin(q)}</span></li>'
-        q_lists += f'<div class="qk"><h3>{name} 질문 {lis.count("<li>")}개</h3><ul class="qs">{lis}</ul></div>'
+        q_lists += f'<div class="qk"><h3><a href="c/{kind}/">{name}</a> 질문 {lis.count("<li>")}개</h3><ul class="qs">{lis}</ul></div>'
     every = [i for i in site["items"].values() if i.get("kind")]
     names = "".join(f'<h3>{name}</h3><p class="names">' + " ".join(
         f'<a href="item/{i["id"]}/">{h(i["label"])}</a>' for i in every if family(i) == kind) + "</p>" for kind, name in KIND.items())
@@ -918,7 +919,7 @@ def question_page(site, base, q):
     none = "" if any(known(site, r) for r in q["rows"]) else f"{NOT_OK} 집에 두기 전에 동물병원에 물어보세요."
     quoted = " 아래는 그 말이 든 문장을 그대로 옮긴 것이고, 이 사이트의 판정이 아닙니다." if spoke else ""
     more = f'<section class="band results rest">{groups(site, q, up, rest, True, title=f"선반에 못 올린 이름 {len(rest)}가지")}</section>' if rest else ""
-    body = f'''<div class="room"><div class="lead"><p class="crumb"><a href="{up}">처음</a> / {KIND[q["kind"]]}</p>
+    body = f'''<div class="room"><div class="lead"><p class="crumb"><a href="{up}">처음</a> / <a href="{up}c/{q["kind"]}/">{KIND[q["kind"]]}</a></p>
 <h1 class="q">{h(q["text"])}</h1><p class="sub">AI가 답한 이름을 우리 집에 맞춰 다시 고르세요. {none}</p>{picker(kind=q["kind"] if q["kind"] == "plant" or calculated(site, shelf) else "nocalc")}</div>
 <div class="scenes">{scene(site, q, up)}</div></div>
 <section class="band results">{groups(site, q, up, shelf, True)}</section>
@@ -1038,7 +1039,7 @@ def item_page(site, base, item):
         p, src = chocolate_parts(site, item, dog), ["merck_xylitol" if kind == "xylitol" else "merck_chocolate", "aspca_foods"]
     gr = ext(item["gr"], f"GenRank.com에서 {h(item['names'][0])} 보기")
     long = " long" if kind in ("chocolate", "xylitol", "noted") else ""
-    body = f'''<div class="room one"><div class="lead"><p class="crumb"><a href="{up}">처음</a> / {KIND[family(item)]}</p><h1 class="q">{h(p["h1"])}</h1>
+    body = f'''<div class="room one"><div class="lead"><p class="crumb"><a href="{up}">처음</a> / <a href="{up}c/{family(item)}/">{KIND[family(item)]}</a></p><h1 class="q">{h(p["h1"])}</h1>
 {picker(item, kind)}</div>
 <div class="stand" data-stand="{item["id"]}"><p class="unvet">수의사 검수 전</p><div class="obj" style="--pot:{POTS[family(item)][0]}">{art.use(item["shape"])}{art.use("spill" + item["shape"], "art spill") if "spill" + item["shape"] in art.SYMBOLS else ""}</div><div class="plank"></div>
 {f'<p class="stamp{long}">{h(p["stamp"])}</p>' if p["stamp"] else ""}{p["under"]}{urgent(item)}{p.get("rest", "")}{checks(item, item["names"])}
@@ -1050,13 +1051,37 @@ def item_page(site, base, item):
     return page(site, base, f"item/{item['id']}/", p["title"], p["desc"], body, [item["id"]], f"item-{item['id']}.jpg")
 
 
+def category_page(site, base, kind):
+    """식물, 약, 초콜릿마다 하나. 그 카테고리의 질문과 대조한 이름, 판정을 한 쪽에 모은다."""
+    up, name = "../../", KIND[kind]
+    qs = [q for q in site["questions"] if q["kind"] == kind]
+    items = [i for i in site["items"].values() if i.get("kind") and family(i) == kind]
+    asked = "".join(f'<li><a href="{up}q/{q["slug"]}/">{h(q["text"])}</a> <span>답 {len(q["answers"])}개에 나온 이름 {len(q["rows"])}개 · {origin(q)}</span></li>' for q in qs)
+
+    def tag(i):
+        return h(" / ".join(dict.fromkeys(judge(i, a, kg, site["ref"])["tag"] for a, kg in DEFAULT_KG.items())))
+
+    groups = {}
+    for i in items:
+        groups.setdefault(tag(i), []).append(f'<a href="{up}item/{i["id"]}/">{h(i["label"])}</a>')
+    named = "".join(f'<h3>{t} {len(x)}개</h3><p class="names">{" ".join(x)}</p>' for t, x in sorted(groups.items(), key=lambda g: -len(g[1])))
+    how = "식물은 고양이와 개의 판정이 같습니다." if kind == "plant" else "4kg 고양이와 5kg 개로 본 판정이고, 둘이 다르면 고양이 / 개 차례로 적었습니다. 몸무게는 이름을 눌러 바꿀 수 있습니다."
+    body = f'''<div class="room one"><div class="lead"><p class="crumb"><a href="{up}">처음</a> / {name}</p>
+<h1 class="q">AI가 권한 {name}, 고양이나 개가 있는데 들여도 될까요?</h1><p class="sub">{name} 질문 {len(qs)}개의 AI 답에 나온 이름 가운데 자료와 대조한 {len(items)}개입니다. {how}</p>{picker(kind="plant" if kind == "plant" else "")}</div></div>
+<section class="band"><h2>대조한 {name} {len(items)}개</h2><div><p class="unvet">수의사 검수 전</p><p>여기 없다고 괜찮은 게 아니에요.</p>{named}{source(site, None, kind)}</div></section>
+<section class="band"><h2>AI에게 물은 {name} 질문 {len(qs)}개</h2><ul class="qs">{asked}</ul>{source(site, None, kind)}</section>
+{eaten(site)}'''
+    return page(site, base, f"c/{kind}/", f"AI가 권한 {name} {len(items)}개, 고양이·개 있는 집에 괜찮을까요? | 댕냥이",
+                f"{name} 질문 {len(qs)}개의 AI 답에 나온 이름 {len(items)}개를 독성·성분 자료와 맞춰 본 판정입니다. GenRank.com 측정 주 {site['week']}.", body, [i["id"] for i in items], f"c-{kind}.jpg")
+
+
 # ---------- 쓰기 ----------
 
 def lost_page(site, base):
     """없는 주소. 어느 깊이에서 열려도 링크가 맞도록 base를 쓰고, 고를 것이 없어 site.js는 싣지 않는다."""
     return f'''<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<base href="{urlsplit(base).path}/"><title>없는 주소예요 | 댕냥이</title><meta name="robots" content="noindex">
+<base href="{urlsplit(base).path}/"><title>없는 주소예요 | 댕냥이</title><meta name="description" content="주소가 잘렸거나 새 측정에서 빠진 이름입니다. 이름으로 다시 찾거나 처음 화면에서 심사를 시작하세요."><meta property="og:title" content="없는 주소예요 | 댕냥이"><meta property="og:image" content="{base}/og/home.jpg"><meta name="robots" content="noindex">
 <link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="phone.css"></head>
 <body>{art.sprite({"cat", "soil"})}
 <header><a class="logo" href="./">댕냥이</a><nav><a class="nq" href="./#questions">질문 {len(site["questions"])}개</a><a href="./#my">우리 집 목록</a><a class="now" href="./#ate">벌써 먹었어요</a></nav></header>
@@ -1083,6 +1108,7 @@ def build(base, data=SHARED, dist=ROOT / "dist"):
     pages = {"": home(site, base)}
     pages.update({f"q/{q['slug']}/": question_page(site, base, q) for q in site["questions"]})
     pages.update({f"item/{i['id']}/": item_page(site, base, i) for i in site["items"].values() if i.get("kind")})
+    pages.update({f"c/{k}/": category_page(site, base, k) for k in KIND})
     index = {"week": site["week"], "ref": site["ref"], "spell": SPELL,
              "items": [dict(i, weeks=[w for w, ids in site["history"].items() if i["id"] in ids]) for i in site["items"].values()]}
 

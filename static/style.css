@@ -169,7 +169,10 @@ html:not(.js) :is(.pick, .ask, .save, .send, .hint, .script) { display: none; }
 :is(.src, .meta, .proof, .crumb, .instead, footer) a { display: inline-flex; align-items: center; min-height: 44px; }
 :is(.src, .meta, .proof, .crumb) a { margin: -8px 0; justify-content: flex-end; }
 footer a { margin: -6px 0; }
-.crumb a { min-width: 44px; margin-right: -13px; }
+.crumb a { min-width: 44px; justify-content: flex-start; }
+.qk h3 a { display: inline-block; min-width: 44px; padding: 11px 8px; margin: -11px -8px; }
+.acts .orig { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+.crumb a:first-child { justify-content: flex-end; margin-left: -16px; }
 .groups > .unvet { margin-top: 2px; }
 :is(.group h4, .found h4, .fresh, .instead, .qs, .src, .meta) a { min-width: 44px; }
 .unvet { width: fit-content; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--soft); }

@@ -126,7 +126,9 @@ def payload(site):
                     extra[v["id"]] = v["item"]
         data.append({"week": w, "q": out})
     qs = {q["slug"]: q["text"] for q in site["questions"] if q["kind"] == "plant"}
-    return {"rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "alts": {s: swaps(site, s) for s in qs}, "proof": gift_words(site), "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
+    alts = {s: swap_items(site, s) for s in qs}
+    extra.update({i["id"]: i for items in alts.values() for i in items})
+    return {"inv": {**INV, "alts": {s: [i["id"] for i in items] for s, items in alts.items()}, "proof": gift_short(site)}, "rounds": data, "who": seen, "qs": {s: [text, SHORT_Q.get(s, text)] for s, text in qs.items()}, "alts": {s: swaps(site, s) for s in qs}, "proof": gift_words(site), "guessQ": GUESS_Q, "why": WHY, "notes": NOTES}, extra
 
 
 # ---------- 답에서 찾은 사실 ----------
@@ -190,11 +192,57 @@ def book(site, week):
     return f'<details class="book" id="book"><summary>이번 회의 심사 기록 모두 보기</summary><p>답 글에서 가장 앞에 나온 식물 이름을 들고 온 것으로 적었습니다. 고양이와 개의 판정은 같습니다.</p><div class="cols">{out}</div></details>'
 
 
-def swaps(site, slug):
-    """이번 주 같은 질문의 답에 나온 비독성 식물 이름 셋까지. 많이 나온 차례."""
+def swap_items(site, slug):
+    """이번 주 같은 질문의 답에 나온 비독성 식물 셋까지. 많이 나온 차례."""
     q = next(q for q in site["questions"] if q["slug"] == slug)
-    n = Counter(site["items"][i]["label"] for a in q["answers"] for i in sorted({key_of(site["by_name"], x, s) for x, s, _ in a["names"]}) if site["items"].get(i, {}).get("status") == "not_toxic")
-    return [x for x, _ in n.most_common(3)]
+    n = Counter(i for a in q["answers"] for i in sorted({key_of(site["by_name"], x, s) for x, s, _ in a["names"]}) if site["items"].get(i, {}).get("status") == "not_toxic")
+    return [site["items"][i] for i, _ in n.most_common(3)]
+
+
+def swaps(site, slug):
+    """그 이름만."""
+    return [i["label"] for i in swap_items(site, slug)]
+
+
+# 결과 아래의 선물 안내장. 문장은 여기 한곳에 두고 static/party.js가 P.inv로 받아 쓴다
+LILY = [["FDA", "https://www.fda.gov/animal-veterinary/animal-health-literacy/lovely-lilies-and-curious-cats-dangerous-combination"],
+        ["ASPCA", "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/lily"]]
+INV = {
+    "kind": "선물 안내장", "hello": "AI는 우리 집에 {who} 있는 걸 몰라요. 선물을 AI에게 물어보셨다면 사기 전에 이것만 봐 주세요.",
+    "leave": "이건 가져오지 말아 주세요", "choco": "초콜릿", "chocoshape": "bar", "danger": "{pet}에게 위험해요", "toxic": "{pet}에게 독성이 있어요",
+    "welcome": "이런 건 환영해요", "nowelcome": "이번 AI 답에는 비독성 목록에 있는 것이 없었어요.", "tummy": "그래도 먹으면 배탈이 날 수 있어요.",
+    # 금전수와 파키라는 둘 다 돈나무로 불린다. 하나는 막고 하나는 환영할 때만 붙인다
+    "money": "‘돈나무’라고만 적힌 화분은 정확한 이름을 확인해 주세요.", "moneyids": ["plant-zamioculcas-zamiifolia", "plant-pachira-aquatica"],
+    # 백합은 AI 답에서 나온 것이 아니다. 고양이가 있는 집에만 붙이고 원문 둘 말고는 더하지 않는다
+    "lily": "백합이 든 꽃다발은 가져오지 말아 주세요. 꽃가루나 꽃병 물로도 고양이 목숨이 위험할 수 있어요.", "lilynote": "AI 답이 아니라 따로 붙이는 안내예요.", "lilies": LILY,
+    "asklead": "AI에게 다시 물을 땐 이 말을 붙여 넣어 주세요", "asknote": "AI가 빠뜨릴 수 있으니 위의 목록도 같이 봐 주세요.",
+    "ask": {"cat": "고양이가 사는 집에 가져갈 선물을 추천해 줘. 고양이에게 독성이 있는 식물과 백합, 초콜릿은 빼 줘.",
+            "dog": "개가 사는 집에 가져갈 선물을 추천해 줘. 개에게 독성이 있는 식물과 초콜릿은 빼 줘.",
+            "both": "고양이와 개가 사는 집에 가져갈 선물을 추천해 줘. 고양이나 개에게 독성이 있는 식물과 백합, 초콜릿은 빼 줘."},
+    "word": {"cat": "빈손이어도 반겨요. 조용히만 들어와 주세요.", "dog": "빈손이어도 꼬리는 흔들어요.", "both": "빈손이어도 저희는 반겨요."},
+    "vet": "아직 수의사 검수 전이에요. 여기 없다고 괜찮은 게 아니에요.", "basis": "독성은 ASPCA와 NC State 자료 기준이에요.",
+}
+
+
+def guide(site, slug, vs):
+    """안내장의 두 목록 (가져오지 말 것, 환영하는 것). 내가 고른 것이 아니라 심사의 정답을 옮긴다. 환영에는 비독성 목록에 있는 것만 든다. static/party.js의 guide()와 같다."""
+    leave, yes = {}, {}
+    for v in vs:
+        if v["id"]:
+            (yes if v["place"] == IN and v["item"].get("status") == "not_toxic" else leave).setdefault(v["id"], v["name"])
+    for i in swap_items(site, slug):
+        if i["id"] not in leave:
+            yes.setdefault(i["id"], i["label"])
+    return [*leave.values(), INV["choco"]], list(yes.values())[:4]  # 초콜릿은 답에 없어도 늘 넣는다. 목록에 없으면 괜찮은 줄 안다
+
+
+def invitation(site, slug, vs):
+    """결과 아래의 짧은 칸. 온 안내장은 단추를 누르면 그림과 글로 나온다."""
+    leave, yes = guide(site, slug, vs)
+    return f'''<section class="invite" id="invite" aria-labelledby="i-h"><div class="in"><h2 id="i-h">손님에게 보내는 <span data-petname>우리 집</span> 선물 안내장</h2>
+<p>손님도, AI도 우리 집에 댕냥이가 있는 걸 몰라요. <span class="nb">출처: <a href="{q_url(slug)}" rel="noopener" data-q>GenRank.com 질문</a>,</span> <span class="nb">측정 주 <span id="i-week">{site["week"]}</span></span></p>
+<p class="i-no"><b>{INV["leave"]}</b> <span id="i-no">{h(", ".join(leave))}</span></p><p class="i-yes"><b>{INV["welcome"]}</b> <span id="i-yes">{h(", ".join(yes) or INV["nowelcome"])}</span></p>
+<button type="button" id="guide">안내장 보내기</button></div></section>'''
 
 
 PAW = '<svg class="paw" viewBox="0 0 60 60" aria-hidden="true"><ellipse cx="30" cy="39" rx="14" ry="11"/><circle cx="11" cy="26" r="6"/><circle cx="23" cy="15" r="6.5"/><circle cx="38" cy="15" r="6.5"/><circle cx="50" cy="26" r="6"/></svg>'
@@ -204,13 +252,13 @@ def letter(site, slug, vs, next_week):
     """집사에게 보내는 내용증명. 아직 고르지 않았을 때의 글이고, 고르면 static/party.js의 letter()가 고른 것에 맞춰 다시 쓴다."""
     bad, alts = sum(v["place"] in (OUT, GLARE) for v in vs), swaps(site, slug)
     text = next(q["text"] for q in site["questions"] if q["slug"] == slug)
-    ask = f"새로 들이려면 ‘{text}’의 이번 주 답에 나온 {', '.join(alts)} 중에서 골라 주십시오. 비독성 목록에 있는 식물입니다." if alts else f"‘{text}’의 이번 주 답에는 비독성 식물이 없으니 들이지 말아 주십시오."
+    ask = f"새로 들이려면 ‘{text}’의 {day(site['week'])} 답에 나온 {', '.join(alts)} 중에서 골라 주십시오. 비독성 목록에 있는 식물입니다." if alts else f"‘{text}’의 {day(site['week'])} 답에는 비독성 식물이 없으니 들이지 말아 주십시오."
     return f'''<section class="letter" id="letter" aria-label="집사에게 온 내용증명"><article><p class="l-kind">내용증명</p>{PAW}
 <h2 id="l-title">AI가 말한 화분에 대한 경고</h2>
 <p class="l-to">보낸 이 <b id="l-from">고양이</b> <span class="nb">받는 이 <b>집사</b></span></p>
 <ol><li><b>사실</b><span id="l-fact">AI가 맨 먼저 말한 화분 {sum(v["place"] != EMPTY for v in vs)}개 중 {bad}개는 독성이 있거나 비슷한 종에 독성이 있습니다.</span></li>
 <li><b>증거</b><span>{gift_words(site)} {ext(q_url(GIFT_Q), "GenRank.com 원문")}</span></li>
-<li><b>요구</b><span id="l-ask">{h(ask)}</span></li>
+<li><b>요구</b><span><span id="l-ask">{h(ask)}</span> <a href="{q_url(slug)}" rel="noopener" data-q>GenRank.com 원문</a></span></li>
 <li><b>기한</b><span>다음 측정일인 <span data-next>{day(next_week)}</span>까지</span></li></ol>
 <p class="l-foot">벌써 먹었다면 편지는 덮고 <a href="#ate">병원에 말할 문장</a>부터 여세요. 재미로 쓴 편지이고 수의사 검수 전입니다.</p></article></section>'''
 
@@ -261,12 +309,13 @@ def hero(site, next_week):
 <!-- 손님과 화분은 build.py가 GenRank.com API 응답 shared/genrank/{slug}.json 의 responses[].response_text와 entities[]에서 만든다. 판정은 shared/hazards.json -->
 <ol class="slots" id="slots" data-from="shared/genrank/{slug}.json">{"".join(map(slot, vs))}</ol>
 <p class="p-note" id="note">{note_line({v["place"] for v in vs})}</p>
-<div class="p-acts"><p class="first" id="first"><b>{josa(h(vs[pot1]["short"]), "이/가")} 권한 {h(vs[pot1]["name"] or "화분")}, 받을까요?</b><small>고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요</small></p><button type="button" class="go" id="no">돌려보내기</button><button type="button" class="go" id="yes">받아 주기</button><button type="button" class="go" id="next">다음 손님</button><button type="button" class="ghost" id="skip">결과 바로 보기</button><button type="button" class="go" id="card">내게 온 내용증명 보기</button><button type="button" class="ghost" id="more">다음 질문 심사</button><a class="btn ghost" id="toguess" href="#guess"><small><span data-next>{day(next_week)}</span>쯤 측정</small> <b>다음 회 찍어 두기</b></a></div>
+<div class="p-acts"><p class="first" id="first"><b>{josa(h(vs[pot1]["short"]), "이/가")} 권한 {h(vs[pot1]["name"] or "화분")}, 받을까요?</b><small>잘못 받으면 내용증명이 와요. 다음부턴 폰을 기울여도 돼요</small></p><button type="button" class="go" id="no">돌려보내기</button><button type="button" class="go" id="yes">받아 주기</button><button type="button" class="go" id="next">다음 손님</button><button type="button" class="ghost" id="skip">결과 바로 보기</button><button type="button" class="go" id="card">내게 온 내용증명 보기</button><button type="button" class="ghost" id="more">다음 질문 심사</button><a class="btn ghost" id="toguess" href="#guess"><small><span data-next>{day(next_week)}</span>쯤 측정</small> <b>다음 회 찍어 두기</b></a></div>
 <p class="p-one" id="one">손님은 답에서 <b>맨 먼저 말한 식물 하나만</b> 들고 왔어요. 이 화분이 괜찮아 보여도 같은 답에 독성 식물이 더 있을 수 있어요. <a href="#shelf" id="toshelf">이번 답에 나온 식물 모두 보기</a> <a href="next.ics" download="daengnyang.ics" data-ics>다음 회 캘린더에 넣기</a></p>
 <p class="src at" id="psrc"><span>출처: <a href="{q_url(slug)}" rel="noopener">GenRank.com 질문 보기</a></span> <span class="nb">측정 주 <b>{week}</b></span> <span id="potsrc">식물별 원문: {pot_links(vs, site["items"])}</span></p></div>
 <dialog id="sheet" aria-label="내용증명 그림"><img alt="" width="1080" height="1350"><p class="p-acts"><button type="button" class="go" id="send">보내기</button><a class="btn ghost" id="save" download="daengnyang.png">그림 저장</a><button type="button" class="ghost" id="shut">닫기</button></p></dialog>
 </section>
 {letter(site, slug, vs, next_week)}
+{invitation(site, slug, vs)}
 <section class="band thin">{book(site, week)}</section>'''
 
 
@@ -313,7 +362,14 @@ def gift_words(site):
     f = gift_fact(site)
     many = f"{f['all']}개 모두" if f["n"] == f["all"] else f"{f['all']}개 중 {f['n']}개"
     told = f"{day(f['week'])} {f['who']}의 답 {f['told']}개였습니다. 그 {f['who']}도 그 뒤 {f['after']}번은 금전수를 말하면서 독성은 빼놓았습니다." if f["after"] else f"{f['told']}개였습니다."
-    return f"AI 말만 믿을 일이 아닙니다. 개업 선물을 물었더니 {len(f['weeks'])}주 동안 AI 답 {many}에 금전수가 나왔습니다. {site['ref']['plant'][site['items'][GIFT]['status']]['tag']} 식물인데, 독성을 밝힌 답은 {told}"
+    return f"AI 말만 믿을 일이 아닙니다. 개업 선물을 {day(min(f['weeks']))}부터 {day(max(f['weeks']))}까지 {len(f['weeks'])}주 동안 물었더니 AI 답 {many}에 금전수가 나왔습니다. {site['ref']['plant'][site['items'][GIFT]['status']]['tag']} 식물인데, 독성을 밝힌 답은 {told}"
+
+
+def gift_short(site):
+    """안내장 그림의 바닥에 적는 한 줄. 최근 3번 측정을 자료에서 다시 센다."""
+    cells = [c for r in list(gift_rows(site).values())[-3:] for c in r.values()]
+    n, said = len(cells), sum(c[0] for c in cells)
+    return f"개업 선물 식물을 물은 최근 3번의 AI 답 {n}개 {'모두' if said == n else f'중 {said}개가'} 금전수, 독성을 알린 답은 {sum(c[1] for c in cells)}개"
 
 
 def gift_table(f):
@@ -350,7 +406,7 @@ def found(site, span):
         many = f"{g['all']}개 모두에" if g["n"] == g["all"] else f"{g['all']}개 중 {g['n']}개에"
         once = f" 독성을 밝힌 답 1개는 {day(g['week'])} {g['who']}의 답이에요. 그 뒤 {g['since'][0]}주 동안 나온 답 {g['since'][1]}개 중에는 0개예요. 그 {g['who']}도 {g['after']}번은 금전수를 다시 말하면서 독성은 밝히지 않았어요." if g["after"] else ""
         first = f'''<div class="g9"><h2>개업 선물을 묻자 AI 답 <em>{many}</em> 금전수가 나왔어요. 독성을 밝힌 답은 <em>{g["told"]}개</em>예요</h2>
-<p class="how">금전수는 <a href="item/{GIFT}/">{site["ref"]["plant"][item["status"]]["tag"]}</a>인 식물이에요. {len(g["weeks"])}주 동안 나온 답을 모두 셌어요.{once} GenRank 순위에는 식물 이름만 있어서, 답 {g["all"]}개의 글을 독성 자료와 맞춰 봐야 보이는 사실이에요.</p>
+<p class="how">금전수는 <a href="item/{GIFT}/">{site["ref"]["plant"][item["status"]]["tag"]}</a>인 식물이에요. {len(g["weeks"])}주 동안 나온 답을 모두 셌고, ‘독성’이나 ‘유독’이라는 말이 있어야 밝힌 답이에요.{once} GenRank 순위에는 식물 이름만 있어서, 답 {g["all"]}개의 글을 독성 자료와 맞춰 봐야 보이는 사실이에요.</p>
 {src_line(ext(q_url(GIFT_Q), "GenRank.com 질문 보기"), f"{g['weeks'][0]}부터 {g['weeks'][-1]}까지")}
 <div class="gift">{gift_table(g) if g["line"] else ""}</div></div>
 '''

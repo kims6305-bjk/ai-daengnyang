@@ -53,9 +53,10 @@ function render() {
   }).join("");
   $("#round").innerHTML = `<b>${n + 1}회 집들이</b> ${dayOf(week)} 답${week === last ? `<span>, 다음 회는 ${$("#toguess [data-next]").textContent}</span>` : ""}`;
   $("#asked").textContent = P.qs[slug][0];
-  $("#toshelf").textContent = `${week === last ? "이 답" : "이번 주 답"}에 나온 식물 모두 보기`;
+  $("#toshelf").textContent = `${week === last ? "이 답" : `${dayOf(last)} 답`}에 나온 식물 모두 보기`;
   $("#psrc a").href = `https://www.genrank.com/ko-kr/q/${slug}`;
-  $("#psrc b").textContent = week;
+  $("#psrc b").textContent = $("#i-week").textContent = week;
+  $$("a[data-q]").forEach((a) => (a.href = $("#psrc a").href)); // 내용증명의 요구와 안내장도 고른 질문의 원문으로
   $("#potsrc").innerHTML = `식물별 원문: ${potLinks()}`;
   const next = $("#pq").options[($("#pq").selectedIndex + 1) % $("#pq").options.length].value.split("/");
   $("#more").innerHTML = `<small>다음:</small> <b>${next[0] === week ? "" : `${P.rounds.findIndex((r) => r.week === next[0]) + 1}회 `}${esc(P.qs[next[1]][1])}</b>`;
@@ -70,7 +71,7 @@ function naming() {
   if (all) me.mine[$("#pq").value] = [hit, all]; // 같은 질문을 다시 하면 새 기록으로 바꾼다
   const [sum, of] = Object.values(me.mine).reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]), { week, n } = now(), left = Object.keys(P.rounds[n].q).filter((q) => !me.mine[`${week}/${q}`]).length;
   $("#rest").textContent = `${r.rest}${all ? ` 나는 ${all}개 중 ${hit}개 맞혔어요.` : ""}`.trim();
-  $("#first small").textContent = of ? `내 기록 ${of}개 중 ${sum}개, ${n + 1}회는 ${left ? `질문 ${left}개 남음` : "모두 심사함"}` : "고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요";
+  $("#first small").textContent = of ? `내 기록 ${of}개 중 ${sum}개, ${n + 1}회는 ${left ? `질문 ${left}개 남음` : "모두 심사함"}` : "잘못 받으면 내용증명이 와요. 다음부턴 폰을 기울여도 돼요";
   $$("[data-petname]").forEach((el) => (el.textContent = me.name ? `${me.name}네 집` : "우리 집"));
   party.dataset.host = host;
   drawLetter();
@@ -364,7 +365,7 @@ function letter() {
     missed.length ? `${took.length ? "정작" : "집사는"} 비독성 목록에 있는 ${josa(uniq(missed.map((v) => v.name)), took.length ? "은/는" : "을/를")} 돌려보냈습니다.` : "",
     mine && !took.length && !missed.length ? `집사는 화분 ${mine}개를 모두 제대로 가렸습니다. 이번에는 따질 것이 없습니다.` : "",
     mine ? "" : `AI가 맨 먼저 말한 화분 ${pots}개 중 ${bad}개는 독성이 있거나 비슷한 종에 독성이 있습니다.`].filter(Boolean).join(" ");
-  const said = `‘${P.qs[now().slug][0]}’의 이번 주 답에`, pick = alts.length ? `새로 들이려면 ${said} 나온 ${alts.join(", ")} 중에서 골라 주십시오. 비독성 목록에 있는 식물입니다.` : `${said}는 비독성 식물이 없으니 들이지 말아 주십시오.`;
+  const said = `‘${P.qs[now().slug][0]}’의 ${dayOf(DATA.week)} 답에`, pick = alts.length ? `새로 들이려면 ${said} 나온 ${alts.join(", ")} 중에서 골라 주십시오. 비독성 목록에 있는 식물입니다.` : `${said}는 비독성 식물이 없으니 들이지 말아 주십시오.`;
   return {
     title: took.length ? "허락 없이 받은 화분에 대한 항의" : missed.length ? "돌려보낸 화분에 대한 유감" : mine ? "이번 심사에 대한 확인" : "AI가 말한 화분에 대한 경고",
     from: me.name || { cat: "고양이", dog: "개", both: "고양이, 개 (공동 명의)" }[host],
@@ -376,6 +377,7 @@ function letter() {
 function drawLetter() {
   const l = letter();
   for (const k of ["title", "from", "fact", "ask"]) $(`#l-${k}`).textContent = l[k];
+  drawGuide();
 }
 
 const CARD = [1080, 1350], POT = (i) => 350 + i * 116;
@@ -424,22 +426,147 @@ async function card() {
   return new Promise((ok) => c.toBlob(ok, "image/png"));
 }
 
-let made = null;
+// ---------- 손님에게 보내는 선물 안내장 ----------
+const INV = P.inv, PAPER = [44, 196, 992, 1086]; // 문장은 party.py의 INV 한곳에 있다. 그림의 안내장 종이 [x, y, 너비, 높이]
+/** 심사의 정답을 그대로 옮긴다. 환영에는 비독성 목록에 있는 것만 든다. party.py의 guide()와 같다. */
+function guide() {
+  const no = new Map(), yes = new Map(), pet = HOSTS[host], whom = host === "both" ? "둘 다" : pet; // 까닭이 길면 그림의 글자가 작아진다
+  for (const v of vs) if (v.item) {
+    const ok = v.place === "in" && v.item.status === "not_toxic", to = ok ? yes : no;
+    if (!to.has(v.item.id)) to.set(v.item.id, ok ? [v.name, v.item] : [v.name, v.item, v.place === "out" ? INV.toxic.replace("{pet}", whom) : v.small]);
+  }
+  for (const id of INV.alts[now().slug] || []) if (!no.has(id) && !yes.has(id)) yes.set(id, [itemOf(id).label, itemOf(id)]);
+  const leave = [...no.values(), [INV.choco, { id: "", shape: INV.chocoshape }, INV.danger.replace("{pet}", whom)]], welcome = [...yes.values()].slice(0, 4), has = (rows, id) => rows.some((r) => r[1].id === id);
+  return {
+    leave, welcome, lily: host !== "dog", ask: INV.ask[host], word: INV.word[host], proof: INV.proof,
+    title: me.name ? `${me.name}네 집에 오시는 분께` : "우리 집에 오시는 분께", hello: INV.hello.replace("{who}", () => josa(me.name && host !== "both" ? `${pet} ${me.name}` : pet, "이/가")),
+    tummy: INV.tummy + (has(leave, INV.moneyids[0]) && has(welcome, INV.moneyids[1]) ? ` ${INV.money}` : ""),
+  };
+}
+/** 메신저에 붙여 넣는 글. */
+function guideText() {
+  const c = guide();
+  return [`[${INV.kind}] ${c.title}`, c.hello, `${INV.leave}: ${c.leave.map(([n, , why]) => `${n}(${why})`).join(", ")}`,
+    c.lily ? `${INV.lily} (${INV.lilynote} 원문 ${INV.lilies.map(([n]) => n).join(", ")})` : "",
+    c.welcome.length ? `${INV.welcome}: ${c.welcome.map(([n]) => n).join(", ")}. ${c.tummy}` : INV.nowelcome,
+    `${INV.vet} ${INV.basis} 식물은 ‘${P.qs[now().slug][1]}’ 질문의 AI 답(GenRank.com ${now().week} 측정)에서 골랐어요. ${$("#psrc a").href}`, `${INV.asklead}: “${c.ask}” ${INV.asknote}`].filter(Boolean).join("\n");
+}
+function drawGuide() {
+  const c = guide(), names = (rows, none) => rows.map(([n]) => n).join(", ") || none;
+  $("#i-no").textContent = names(c.leave);
+  $("#i-yes").textContent = names(c.welcome, INV.nowelcome);
+}
+const LILY = '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 64 64"><path d="M32 34v28M32 50c-8-1-12-6-13-12 7 1 12 5 13 12z" fill="#3f8a55" stroke="#1c6b45" stroke-width="2.5"/><g fill="#fff" stroke="#c9596e" stroke-width="1.4">' + [0, 60, 120, 180, 240, 300].map((r) => `<path d="M32 26C25 19 26 8 32 3c6 5 7 16 0 23z" transform="rotate(${r} 32 26)"/>`).join("") + '</g><g fill="#d9772b"><circle cx="32" cy="17" r="2"/><circle cx="25" cy="22" r="2"/><circle cx="39" cy="22" r="2"/><circle cx="27" cy="31" r="2"/><circle cx="37" cy="31" r="2"/></g></svg>';
+/** 그림의 바탕: 우리 아이가 안내장 위로 얼굴을 내밀고 발을 걸쳤다. 글자와 품목 그림은 캔버스에서 따로 놓는다. */
+function guideArt(c) {
+  const [x, y, w, h] = PAPER, who = host === "both" ? ["cat", "dog"] : [host], size = host === "both" ? 270 : 330, fur = { cat: "#1b211f", dog: "#c98a3c" };
+  const heads = who.map((a, i) => { const el = $(`.j-${a}`).cloneNode(true); el.setAttribute("x", 50 + i * 250); el.setAttribute("y", y + 10 - size * 0.55); el.setAttribute("width", size); el.setAttribute("height", (size * 220) / 210); return el.outerHTML; }).join("");
+  const paws = who.map((a, i) => [0.22, 0.78].map((at) => { const px = 50 + i * 250 + size * at, py = y + 4; return `<rect x="${px - 29}" y="${py - 26}" width="58" height="54" rx="26" fill="#fff" stroke="${fur[a]}" stroke-width="6"/><path d="M${px - 9} ${py + 6}v15M${px + 9} ${py + 6}v15" stroke="${fur[a]}" stroke-width="4.500" stroke-linecap="round"/>`; }).join("")).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><style>.e{display:none}.e-${c.leave.length ? "glare" : "glad"}{display:inline}</style>
+<path d="M0 0h1080v1350H0z" fill="#f7a98f"/><path d="${[...Array(14)].map((_, i) => `M${i * 80} 0h40v1350h-40z`).join("")}" fill="#f9b7a0"/><path d="M0 1262h1080v88H0z" fill="#8a6138"/>${heads}
+<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22" fill="#fffdf4" stroke="#15241d" stroke-width="6"/>${paws}
+<g transform="translate(908 214)rotate(12 45 45)scale(1.6)" fill="#a92417">${$(".letter .paw").innerHTML}</g></svg>`;
+}
+
+const picture = async (svg) => { const pic = new Image(); pic.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; await pic.decode(); return pic; };
+/** 안내장 그림(1080x1350). 가져오지 말 것과 환영하는 것은 품목마다 그림과 큰 이름으로 놓고, 남는 높이를 모두 여기에 쓴다. */
+async function guideCard() {
+  const cv = Object.assign(document.createElement("canvas"), { width: CARD[0], height: CARD[1] }), g = cv.getContext("2d"), c = guide();
+  const no = c.leave, yes = c.welcome;
+  const [back, lily] = await Promise.all([picture(guideArt(c)), picture(LILY), document.fonts.load("40px Jua", "가")]), icons = {};
+  for (const [, { shape }] of [...no, ...yes]) if (!icons[shape]) {
+    const el = $(`#a-${shape}`);
+    icons[shape] = await picture(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="${el.getAttribute("viewBox")}" style="--pot:#ef8fa0">${$("#a-soil").outerHTML}${el.innerHTML}</svg>`);
+  }
+  g.drawImage(back, 0, 0);
+  const INK = "#15241d", RED = "#a92417", GREEN = "#14613d", BLUE = "#24477a";
+  const font = (size, face = "sans-serif") => (g.font = `${{ Jua: "", bold: "800 " }[face] ?? "500 "}${size}px ${face === "Jua" ? "Jua" : "sans-serif"}, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`);
+  /** 낱말 단위로 나눈 줄들. */
+  const wrap = (text, room) => text.split(" ").reduce((all, w) => { const t = `${all[all.length - 1]} ${w}`.trim(); if (g.measureText(t).width > room && all[all.length - 1]) all.push(w); else all[all.length - 1] = t; return all; }, [""]);
+  /** 한 줄. 넘치면 글자를 줄인다. */
+  const write = (text, x, y, size, room, face = "sans-serif", color = INK, align = "left") => { g.textAlign = align; g.fillStyle = color; do font(size--, face); while (g.measureText(text).width > room && size > 12); g.fillText(text, x, y); };
+  const box = (x, y, w, h, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, 14); g.fill(); };
+
+  // 말풍선: 우리 아이의 한마디
+  const bx = host === "both" ? 590 : 400, bw = 1024 - bx;
+  font(35, "Jua");
+  const said = wrap(c.word, bw - 60), bh = said.length * 50 + 34, by = 96 - bh / 2;
+  Object.assign(g, { fillStyle: "#fff", strokeStyle: INK, lineWidth: 5, lineJoin: "round" });
+  g.beginPath(); g.roundRect(bx, by, bw, bh, 26); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(bx + 2, 84); g.lineTo(bx - 26, 108); g.lineTo(bx + 2, 116); g.fill(); g.stroke();
+  g.fillRect(bx + 3, 87, 5, 26);
+  said.forEach((line, i) => write(line, bx + 30, by + 54 + i * 50, 35, bw - 50, "Jua"));
+
+  const L = 84, W = 912;
+  write(`${me.name ? `${me.name}네` : "우리 집"} ${INV.kind}`, L, 306, 66, 790, "Jua");
+  font(35, "Jua");
+  const asks = wrap(`“${c.ask}”`, W - 44);
+  /** 한 묶음을 몇 줄로 놓나: 넷까지는 한 줄, 그보다 많으면 셋씩. */
+  const cols = (n) => (n > 4 ? 3 : Math.max(3, n)), rows = (list) => Math.ceil(list.length / cols(list.length));
+  // 정해진 높이를 뺀 나머지를 품목 줄이 나눠 쓴다. 환영 칸은 까닭 한 줄이 없어 그만큼 낮다
+  const top = 326, foot = 82, tips = c.tummy.split(/(?<=\.) /), fixed = 118 + (yes.length ? tips.length * 36 + 4 : 0) + (yes.length ? 0 : 44) + (c.lily ? 126 : 0) + asks.length * 45 + 74 + foot;
+  const cell = Math.min(270, (PAPER[1] + PAPER[3] - 8 - top - fixed + 26 * rows(yes)) / Math.max(1, rows(no) + rows(yes))), wide = cell < 140;
+  let y = top;
+  const head = (text, color) => { write(text, L, y + 46, 48, W, "Jua", color); y += 59; };
+  const grid = (list, tall, tip) => {
+    const n = cols(list.length), w = W / n, two = !!list[0][2], line = two ? 34 : 0, pic = wide ? Math.min(100, tall - 10) : tall - 56 - line;
+    list.forEach(([name, item, why], i) => {
+      const x = L + (i % n) * w, at = y + Math.floor(i / n) * tall;
+      g.save();
+      g.translate(wide ? x + pic / 2 : x + w / 2, at + (wide ? tall / 2 : pic / 2 + 2));
+      g.rotate(tip);
+      g.drawImage(icons[item.shape], -pic / 2, -pic / 2, pic, pic);
+      g.restore();
+      const cx = wide ? x + pic + 10 : x + w / 2, room = wide ? w - pic - 20 : w - 16, by = wide ? at + tall / 2 + (two ? 0 : 14) : at + pic + 44, side = wide ? "left" : "center";
+      write(name, cx, by, wide ? 38 : 46, room, "Jua", INK, side);
+      if (two) write(why, cx, by + 33, 27, room, "sans-serif", "#44574e", side);
+    });
+    y += rows(list) * tall;
+  };
+  head(INV.leave, RED);
+  grid(no, cell, -0.22);
+  if (c.lily) {
+    const [first, ...more] = INV.lily.split(/(?<=\.) /);
+    box(L - 12, y + 6, W + 24, 116, "#fdeee6");
+    g.drawImage(lily, L, y + 12, 104, 104);
+    write(first, L + 118, y + 46, 36, W - 130, "bold", RED); // 제목 글꼴에 '꽃'과 '꼭'이 없다
+    write(more.join(" "), L + 118, y + 79, 28, W - 130);
+    write(`${INV.lilynote} (${INV.lilies.map(([n]) => n).join(", ")})`, L + 118, y + 109, 23, W - 130, "sans-serif", "#44574e");
+    y += 126;
+  }
+  head(INV.welcome, GREEN);
+  if (yes.length) { grid(yes, cell - 26, 0); for (const line of tips) { write(line, L, y + 28, 28, W, "sans-serif", GREEN); y += 36; } y += 4; } else { write(INV.nowelcome, L, y + 30, 28, W); y += 44; }
+  box(L - 12, y + 4, W + 24, asks.length * 45 + 58, "#ffe27a");
+  write(INV.asklead, L + 8, y + 40, 27, W - 20, "sans-serif", "#5b3d22");
+  asks.forEach((line, i) => write(line, L + 8, y + 82 + i * 45, 35, W - 20, "Jua"));
+  y = PAPER[1] + PAPER[3] - foot;
+  write(INV.vet, L, y + 32, 34, W, "Jua", RED);
+  write(`${INV.basis} 식물은 ‘${P.qs[now().slug][1]}’ 질문의 AI 답(GenRank.com ${now().week}).`, L, y + 64, 24, W, "sans-serif", "#4a3a10");
+  write(c.proof, 44, 1328, 26, 650, "Jua", "#ffdf73");
+  write("ai-daengnyang.vercel.app", 1036, 1328, 28, 330, "Jua", "#fff", "right");
+  return new Promise((ok) => cv.toBlob(ok, "image/png"));
+}
+
+let made = null, mail = null;
 const lineText = () => { const l = letter(); return `${josa(hostName(), "이/가")} 집사에게 내용증명을 보냈어요. ${l.title}. ${l.fact}`; };
 /** 보내는 주소에는 동물, 회차, 질문만 넣는다. 이름은 넣지 않는다. */
 const partyUrl = () => `${location.href.split("#")[0]}#party=${host}/${$("#pq").value}`;
-
-$("#card").addEventListener("click", async (e) => {
-  if (doneAt && e.timeStamp - doneAt < 500) return;
-  try { made = await card(); } catch (e) { made = null; }
-  if (!made || !$("#sheet").showModal) return copy(`${lineText()} ${partyUrl()}`, "내용증명을 복사했습니다. 붙여 넣어 보내세요.");
+/** 보내기 창 하나를 내용증명과 안내장이 같이 쓴다. [그림 그리기, 글, 복사했을 때의 말] */
+const MAILS = { letter: [card, lineText, "내용증명을 복사했습니다. 붙여 넣어 보내세요."], guide: [guideCard, guideText, "안내장을 복사했습니다. 붙여 넣어 보내세요."] };
+async function openSheet(kind) {
+  const [draw, text, said] = (mail = MAILS[kind]);
+  try { made = await draw(); } catch (e) { made = null; }
+  if (!made || !$("#sheet").showModal) return copy(`${text()} ${partyUrl()}`, said);
   URL.revokeObjectURL($("#sheet img").src);
   $("#sheet img").src = $("#save").href = URL.createObjectURL(made);
-  $("#sheet img").alt = lineText();
+  $("#sheet img").alt = text();
+  $("#sheet").setAttribute("aria-label", kind === "guide" ? "선물 안내장 그림" : "내용증명 그림");
   $("#sheet").showModal();
-});
+}
+$("#card").addEventListener("click", (e) => { if (!(doneAt && e.timeStamp - doneAt < 500)) openSheet("letter"); });
+$("#guide").addEventListener("click", () => openSheet("guide"));
 $("#send").addEventListener("click", async () => {
-  const file = new File([made], "daengnyang.png", { type: "image/png" }), data = { text: lineText(), url: partyUrl() };
+  const file = new File([made], "daengnyang.png", { type: "image/png" }), data = { text: mail[1](), url: partyUrl() };
   if (navigator.share) {
     try { return await navigator.share(navigator.canShare && navigator.canShare({ files: [file] }) ? { ...data, files: [file] } : data); } catch (e) { if (e.name === "AbortError") return; }
   }

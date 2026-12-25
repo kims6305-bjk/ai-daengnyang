@@ -171,7 +171,7 @@ for (const who of ["cat-4", "dog-5", "dog-30", "cat-4+dog-5"]) for (const q of s
   await p.waitForTimeout(150);
   longest = Math.max(longest, await p.evaluate(() => document.documentElement.scrollHeight));
 }
-ok("홈 길이 7,000px 이하(390px, 고른 뒤 모든 질문)", slugs.length === 7 && longest <= 7000, String(longest));
+ok("홈 길이 7,100px 이하(390px, 고른 뒤 모든 질문)", slugs.length === 7 && longest <= 7100, String(longest));
 // 7차: 다시 온 사람(새 이름 띠, 예상 결과, 담은 목록, 이름)이 심사를 마친 가장 긴 상태도 잰다
 longest = 0;
 for (const pet of ["cat", "dog", "both"]) for (const q of PLANTS) {
@@ -186,7 +186,7 @@ for (const pet of ["cat", "dog", "both"]) for (const q of PLANTS) {
   if (!(await shown(p, "#told"))) longest = 99999;
   longest = Math.max(longest, await p.evaluate(() => document.documentElement.scrollHeight));
 }
-ok("7차 다시 온 사람의 띠와 편지까지 넣어도 홈 길이 7,250px 이하", longest <= 7250, String(longest));
+ok("7차 다시 온 사람의 띠와 편지까지 넣어도 홈 길이 7,400px 이하", longest <= 7400, String(longest));
 
 // ---------- A. 다칠 수 있는 말 ----------
 p = await open(`/#dog-30/${CHOCO}`);
@@ -637,7 +637,7 @@ await p.tap("#skip");
 await p.waitForSelector("#party[data-step=done]");
 await p.fill("#petname", EVIL);
 await p.evaluate((v) => { me.name = v; keep(); naming(); }, EVIL); // 글자 수 제한을 지나쳐도
-ok("6차 이름 칸의 <img onerror>는 글자로만", (await text(p, "#line")).includes(EVIL) && (await p.locator("#line img, [data-petname] img").count()) === 0 && (await p.evaluate(() => window.hacked)) === undefined && (await text(p, "[data-petname]")).includes("<img"));
+ok("6차 이름 칸의 <img onerror>는 글자로만", (await text(p, "#line")).includes(EVIL) && (await p.locator("#line img, [data-petname] img").count()) === 0 && (await p.evaluate(() => window.hacked)) === undefined && (await p.locator("[data-petname]").allTextContents()).every((t) => t.includes("<img")) && (await p.locator("[data-petname]").count()) === 2); // 23차: 안내장 제목에도 이름이 들어간다
 await p.reload();
 await p.waitForTimeout(300);
 ok("6차 저장된 이름도 글자로만", (await p.inputValue("#petname")).startsWith("<img") && (await p.locator("[data-petname] img").count()) === 0 && (await p.evaluate(() => window.hacked)) === undefined);
@@ -770,6 +770,36 @@ for (const [what, init] of [["값이 오지 않으면", () => {}], ["센서가 �
   ok(`15차 기울기 ${what} 단추로 고르라고 알리고 단추로 됨`, (await text(p, "#now")).includes("단추로 골라 주세요") && (await pick(p, "#yes"), await p.evaluate(() => picks[0] === true)));
 }
 
+// ---------- 23차: 손님에게 보내는 선물 안내장 ----------
+p = await open("/");
+ok("23차 심사 전에는 안내장에 정답이 비치지 않음", !(await shown(p, "#invite")));
+const first23 = await p.evaluate(async () => { const d = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html"); return ["#i-no", "#i-yes"].map((s) => d.querySelector(s).textContent); });
+await p.evaluate(() => done());
+ok("23차 첫 HTML과 화면의 안내장 목록이 같음", JSON.stringify(first23) === JSON.stringify([await text(p, "#i-no"), await text(p, "#i-yes")]), JSON.stringify(first23));
+for (const who of ["cat", "dog", "both"]) for (const name of ["", "<img src=x onerror=hacked=1>"]) {
+  const r = await p.evaluate(async ([who, name]) => {
+    const out = [], C = CanvasRenderingContext2D.prototype, old = [C.fillText, C.roundRect]; me.name = name.slice(0, 12); host = who;
+    for (const o of $("#pq").options) {
+      $("#pq").value = o.value; ready(); done();
+      const c = guide(), t = guideText(), at = [], boxes = []; C.fillText = function (s, x, y, ...z) { const w = this.measureText(s).width; at.push([s, this.textAlign === "right" ? x - w : this.textAlign === "center" ? x - w / 2 : x, y, w, parseFloat(this.font.match(/([\d.]+)px/)[1])]); return old[0].call(this, s, x, y, ...z); }; C.roundRect = function (x, y, w, h, k) { boxes.push(y + h); return old[1].call(this, x, y, w, h, k); };
+      const blob = await guideCard(); [C.fillText, C.roundRect] = old; const vet = at.find((a) => a[0] === INV.vet);
+      out.push({ q: o.value, size: blob.size, safe: c.welcome.every((w) => w[1].status === "not_toxic") && c.leave.some((w) => w[0] === "초콜릿"), lily: t.includes("백합"), ask: t.includes(INV.ask[who]), in: at.every(([, x, , w]) => x >= 0 && x + w <= 1080), small: Math.min(...at.map((a) => a[4])), vet: vet[2] - vet[4] * 0.85 - Math.max(...boxes.slice(1)) });
+    }
+    return { out, hacked: window.hacked, img: $$("#invite img").length };
+  }, [who, name]);
+  ok(`23차 안내장 ${r.out.length}장: 환영은 비독성만, 초콜릿은 늘 있음, 백합은 고양이만, 그림의 글이 안 넘치고 안 겹침 (${who}, 이름 ${name.length}자)`, r.out.length >= 12 && !r.hacked && !r.img && r.out.every((x) => x.size > 20000 && x.safe && x.lily === (who !== "dog") && x.ask && x.in && x.vet >= 0 && x.small >= 18), JSON.stringify(r.out.filter((x) => !(x.size > 20000 && x.safe && x.lily === (who !== "dog") && x.ask && x.in && x.vet >= 0 && x.small >= 18)).slice(0, 2)));
+}
+p = await open("/");
+await p.evaluate(() => done());
+await p.waitForTimeout(700);
+await p.tap("#guide");
+await p.waitForFunction(() => document.querySelector("#sheet").open);
+const alt23 = await p.getAttribute("#sheet img", "alt");
+await p.tap("#shut");
+await p.tap("#card");
+await p.waitForFunction(() => document.querySelector("#sheet").open);
+ok("23차 안내장을 연 뒤에도 내용증명 단추는 내용증명을 보냄", alt23.startsWith("[선물 안내장]") && (await p.getAttribute("#sheet img", "alt")).includes("내용증명을 보냈어요"));
+
 // ---------- 8차: 휴대폰에서 손에 쥐고 쓰기 ----------
 const box8 = (p, s) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; }, s);
 /** 단추의 네 귀퉁이와 가운데에 다른 글자나 그림이 올라와 있지 않은지 */
@@ -828,6 +858,7 @@ const swipe8 = async (p, dx, dy) => {
 const turn8 = async (p) => (await p.locator("#now .nth b").textContent())[0];
 p = await open("/");
 await start(p);
+await p.evaluate(() => { const t = window.setTimeout; window.setTimeout = (f, ms, ...z) => (ms === 1300 || ms === 2000 ? 0 : t(f, ms, ...z)); }); // 저절로 넘어가지 않게
 ok("8차 처음 한 번은 미는 법을 알려 줌", (await text(p, "#swipe")) === "← 돌려보내기 | 받아 주기 →");
 await pick(p);
 await p.waitForSelector("#now .seal");
@@ -839,12 +870,13 @@ await p.waitForTimeout(150);
 const little8 = await turn8(p);
 ok("8차 오른쪽으로 밀거나 조금만 밀면 넘어가지 않음", right8 === "1" && little8 === "1", right8 + little8);
 p = await open("/");
+await p.evaluate(() => { const t = window.setTimeout; window.setTimeout = (f, ms, ...z) => (ms === 1300 || ms === 2000 ? 0 : t(f, ms, ...z)); }); // 저절로 넘어가지 않게
 await start(p);
 await pick(p);
 await p.waitForSelector("#now .seal");
 await p.waitForTimeout(400);
 await swipe8(p, -160, 20);
-await p.waitForTimeout(250);
+await p.waitForFunction(() => document.querySelector("#now .nth b").textContent[0] === "2", null, { timeout: 5000 }).catch(() => {});
 ok("8차 왼쪽으로 밀면 다음 손님", (await turn8(p)) === "2" && !(await shown(p, "#swipe")));
 p = await open("/");
 await start(p);
@@ -911,7 +943,7 @@ await p.fill("#petname", "<b>나비</b>");
 ok("8차 결과에서 이름을 적으면 문장이 바뀌고 글자로만 들어감", (await text(p, "#line")).startsWith("<b>나비</b>가 화분 6개 중") && (await p.locator("#line b").count()) === 0);
 ok("8차 다음 회 단추에 다음 측정일", /^12월 27일쯤 측정\s*다음 회 찍어 두기$/.test(await text(p, "#toguess")), await text(p, "#toguess"));
 await p.tap("#toguess");
-await p.waitForTimeout(1200);
+await p.waitForFunction(() => { const y = Math.round(document.querySelector("#guess").getBoundingClientRect().top), same = y === window.lastY; window.lastY = y; return same && y < 140; }, null, { polling: 120, timeout: 6000 }).catch(() => {}); // 홈이 길어져 내려가는 데 1.5초쯤 걸린다. 멈춘 뒤에 잰다. 기준은 그대로다
 const g8 = await box8(p, "#guess");
 ok("8차 결과에서 예상 칸으로 이동", g8.top >= 40 && g8.top < 140, JSON.stringify(g8));
 await p.tap("[data-guess=gpt]");
@@ -1030,7 +1062,7 @@ ok("12차 가로로 들어도 화면의 왼쪽 오른쪽으로 잼", await p.eva
 p = await open("/");
 const small12 = () => text(p, "#first small");
 ok("12차 회차 셋의 질문 12개를 모두 고를 수 있음", (await p.locator("#pq option").count()) === 12 && (await p.locator("#pq optgroup").count()) === 3);
-ok("12차 처음 온 사람에게는 고르는 법", (await small12()) === "고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요");
+ok("12차 처음 온 사람에게는 고르는 법", (await small12()) === "잘못 받으면 내용증명이 와요. 다음부턴 폰을 기울여도 돼요");
 await start(p); await sendAll(p); await p.waitForSelector("#party[data-step=done]");
 const hit12 = await p.evaluate(() => vs.filter((v, i) => i in picks && picks[i] === (v.place === "in")).length);
 await p.reload();
@@ -1042,7 +1074,7 @@ ok("12차 고르지 않고 건너뛰면 기록이 그대로", (await small12()).
 for (const [w, h] of [[320, 568], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); ok(`12차 기록이 붙어도 시작 단추가 넘치지 않음 (${w}px)`, await p.evaluate(() => { const b = document.querySelector("#first"), t = b.querySelector("small"), r = document.createRange(); r.selectNodeContents(t); return r.getClientRects().length === 1 && r.getBoundingClientRect().width < b.clientWidth; })); }
 await p.evaluate(() => localStorage.setItem("daengnyang", JSON.stringify({ list: [], mine: { a: "x", b: [9, 1], c: [1, 2, 3], d: [-1, 2] } })));
 await p.reload();
-ok("12차 저장된 기록이 망가져도 처음처럼 열림", (await small12()) === "고르면 정답이 나와요. 다음부턴 폰을 기울여도 돼요");
+ok("12차 저장된 기록이 망가져도 처음처럼 열림", (await small12()) === "잘못 받으면 내용증명이 와요. 다음부턴 폰을 기울여도 돼요");
 
 // 화분을 건네고 돌려받는 순간에 둘로 보이거나 사라지지 않는다
 p = await open("/");

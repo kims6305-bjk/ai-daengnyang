@@ -656,7 +656,7 @@ function nextSunday() {
 }
 
 // ---------- 시작 ----------
-showOld(DATA.week);
+showOld(DATA.week, DATA.failed);
 if (!$("#old").hidden && $("#week")) $("#week h2").firstChild.nodeValue = $("#week h2").firstChild.nodeValue.replace("이번 주", `${+DATA.week.slice(5, 7)}월 ${+DATA.week.slice(8)}일에`); // 지난 자료를 "이번 주"라고 부르지 않는다
 if (matchMedia("(max-width: 899px)").matches) $$("details[data-fold]").forEach((d) => (d.open = false)); // 좁은 화면에서는 자세한 것을 접어 둔다
 names();

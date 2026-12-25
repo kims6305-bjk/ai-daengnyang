@@ -154,6 +154,7 @@ def test_medicine_is_not_part_of_the_party(site, pages):
     kinds = {q["slug"]: q["kind"] for q in site["questions"]}
     assert all(kinds[slug] == "plant" for qs in site["parties"].values() for slug in qs)
     hero = pages[""][pages[""].index('id="party"'):pages[""].index('id="found-out"')]
+    hero = re.sub(r'<section class="invite".*?</section>', "", hero, flags=re.S)  # 23차: 결과 아래의 안내장에는 초콜릿을 일부러 늘 적는다. 심사하는 화면만 본다
     # 7차: 부제는 약과 초콜릿도 확인할 수 있다고 알린다. 심사하는 화분과 질문에는 여전히 없다
     assert hero.count("초콜릿") == 1 and re.search(r'class="p-sub">[^<]*약·초콜릿', hero)
     assert not re.search("타이레놀|초콜릿|두통", re.sub(r'<p class="p-sub">.*?</p>', "", hero))
@@ -269,7 +270,7 @@ def test_every_section_links_deep_into_genrank(site, pages):
         if path:
             assert deep.search(html[html.index("<main"):html.index("</main>")]) and site["week"] in html, path
             n += 1
-    assert n == 14 + 127
+    assert n == 14 + 130
 
 
 def test_font_is_small_and_ours(dist, pages):
@@ -299,7 +300,7 @@ def test_name_never_leaves_the_device(dist):
 def test_readme_is_short_and_true(dist, pages):
     """8차: README의 GenRank.com 주소와 안내 문구가 실제 화면에 있는 그대로다. 날짜는 주마다 바뀌므로 자리만 견준다."""
     text = (ROOT / "README.md").read_text()
-    assert len(text) <= 7550, len(text)  # 글 7,150자 + 표지와 구조도 그림 줄
+    assert len(text) <= 7450, len(text)  # 23차: 선물 안내장이 늘어 한 문단(300자)만큼 넓혔다
     links = set(re.findall(r"https://www\.genrank\.com/ko-kr/[qec]/[^\s|)]+", text))
     assert len(links) >= 6 and {x.split("/")[4] for x in links} == {"q", "e", "c"}
     assert not [x for x in links if f'href="{x}"' not in pages[""]]
@@ -309,7 +310,7 @@ def test_readme_is_short_and_true(dist, pages):
     def plain(s):
         return re.sub(r"\d+월 \d+일", "N월 N일", re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", s)))
 
-    shown = plain(pages[""] + (dist / "404.html").read_text() + re.sub(r"\{(next|week)\}", "1월 1일", (dist / "messages.js").read_text()))
+    shown = plain(pages[""] + (dist / "404.html").read_text() + re.sub(r"\{(next|week|on)\}", "1월 1일", (dist / "messages.js").read_text()))
     assert len(quotes) >= 6 and not [x for x in quotes if plain(x) not in shown]
 
 
@@ -344,7 +345,7 @@ def test_phone_rules_live_in_one_file(dist, pages):
         sheets = re.findall(r'rel="stylesheet" href="([^"]+)"', html)
         assert sheets[-1].endswith("phone.css") and "viewport-fit=cover" in html
         n += 1
-    assert n == 129
+    assert n == 132
 
 
 def test_messages_come_from_one_place(pages):
@@ -421,3 +422,26 @@ def test_after_the_one_there_is_none(site, pages):
     assert not any("그 하나는" in x for x in (pages[""], (ROOT / "README.md").read_text()))
     bad = copy.deepcopy(site); a = next(q for q in bad["weeks"][site["week"]] if q["slug"] == party.GIFT_Q)["answers"][0]; a["text"] = "금전수는 독성이 있어요"
     assert party.gift_fact(bad)["told"] == 2 and "그 뒤" not in party.found(bad, "").split("</h2>")[1].split("</p>")[0]
+
+
+# ---------- 23차: 손님에게 보내는 선물 안내장 ----------
+def test_guide_moves_the_verdicts_and_never_welcomes_a_risk(site):
+    """모든 회차와 질문에서 환영은 비독성 자료에 있는 식물뿐이고, 나머지와 초콜릿은 모두 가져오지 말 것에 있다."""
+    raw, n = {i["id"]: i for i in json.loads((ROOT / "shared/hazards.json").read_text())["items"]}, 0
+    safe = {x for i in raw.values() if i["kind"] == "plant" and i["status"] == "not_toxic" for x in i["names"]} | {i["label"] for i in raw.values() if i["kind"] == "plant" and i["status"] == "not_toxic"}
+    for week, qs in site["parties"].items():
+        for slug in qs:
+            vs = party.visits(site, week, slug)
+            leave, yes = party.guide(site, slug, vs)
+            assert set(yes) <= safe and not set(yes) & set(leave) and leave[-1] == "초콜릿", (week, slug)
+            assert {v["name"] for v in vs if v["id"] and v["name"] not in safe} <= set(leave)
+            n += 1
+    assert n >= 12
+
+
+def test_guide_words_stay_inside_the_sources():
+    inv = party.INV
+    assert "백합" in inv["ask"]["cat"] and "백합" in inv["ask"]["both"] and "백합" not in inv["ask"]["dog"] and all("초콜릿" in x for x in inv["ask"].values())
+    assert "AI 답이 아니라" in inv["lilynote"] and [u.split("/")[2] for _, u in inv["lilies"]] == ["www.fda.gov", "www.aspca.org"]
+    assert "수의사 검수 전" in inv["vet"] and "괜찮은 게 아니에요" in inv["vet"] and not re.search("반드시|안전합니다|안전해요", str(inv))
+

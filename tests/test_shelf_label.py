@@ -22,4 +22,4 @@ def test_plants_are_labelled_before_choosing(tmp_path):
 def test_every_page_has_its_own_head():
     pages = [f.read_text() for f in (ROOT / "dist").rglob("index.html")]
     heads = [[re.search(p, t).group(1) for p in (r"<title>(.*?)</title>", r'name="description" content="(.*?)"', r'rel="canonical" href="(.*?)"', r'property="og:image" content="(.*?)"')] for t in pages]
-    assert len(pages) == 128 and all(len({h[k] for h in heads}) == 128 for k in range(3)) and not any("noindex" in t for t in pages)
+    assert len(pages) == 131 and all(len({h[k] for h in heads}) == 131 for k in range(4)) and not any("noindex" in t for t in pages)

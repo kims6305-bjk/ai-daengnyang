@@ -38,7 +38,7 @@ def pages(dist):
     # 항목 87 -> 107: 4차에서 계산하는 약 2개, 제품마다 다른 이름 4개, 붙이거나 뿌리는 약 7개, 항생제 연고 5개, 로프민, 마카다미아초콜릿을 더했다
     found = {str(p.parent.relative_to(dist)).replace(".", "", 1) if p.parent == dist else str(p.parent.relative_to(dist)) + "/": p.read_text()
              for p in dist.rglob("index.html")}
-    assert N == 107 and len(found) == 1 + 20 + N
+    assert N == 107 and len(found) == 1 + 20 + N + 3
     return found
 
 
@@ -212,7 +212,7 @@ def test_no_key_and_no_noindex(dist):
         assert not re.search(r"Bearer [A-Za-z0-9_-]{12,}|\b(gr|sk|gk)[_-][A-Za-z0-9_-]{16,}|GENRANK_API_KEY=[A-Za-z0-9]{8,}", text), p
         assert p.suffix != ".html" or "noindex" not in text
     assert "Allow: /" in (dist / "robots.txt").read_text()
-    assert (dist / "sitemap.xml").read_text().count("<loc>") == 1 + 20 + N
+    assert (dist / "sitemap.xml").read_text().count("<loc>") == 1 + 20 + N + 3
 
 
 # ---------- 주간 갱신 ----------
@@ -1146,6 +1146,20 @@ def test_workflow():
     assert re.search(r'cron: "\d+ \d+ \* \* 1-3"', text) and "python3 weekly_update.py" in text
     assert "secrets.GENRANK_API_KEY" in text and "git diff --cached --quiet" in text
 
+def test_failed_update_is_told_at_once(copy_of, tmp_path):
+    """API가 실패하면 그날부터 모든 쪽이 실패한 날을 알고, 다시 성공하면 사라진다."""
+    import weekly_update
+    data = copy_of[0] if isinstance(copy_of, tuple) else copy_of
+    for on in ("2026-12-28", None):
+        weekly_update.note_failure(data, on)
+        out = tmp_path / f"d{on}"
+        build.build(BASE, data, out)
+        pages = [f.read_text() for f in out.rglob("index.html")]
+        assert len(pages) == 131 and all(('"failed":"2026-12-28"' in s) == bool(on) for s in pages)
+    text = (ROOT / ".github/workflows/weekly.yml").read_text()
+    assert "if: always()" in text and text.index("if: always()") < text.index("git add -A shared")
+
+
 def test_untoken():
     """출처 주소의 열람용 토큰은 지우고 글 주소와 나머지 글은 남긴다."""
     import weekly_update
@@ -1163,7 +1177,7 @@ def test_lost_and_old(site, tmp_path):
     assert '<base href="/sub/">' in lost and 'content="noindex"' in lost and "괜찮은 이름이라는 뜻은 아니에요" in lost
     assert "404" not in (out / "sitemap.xml").read_text()
     pages = list(out.rglob("index.html"))
-    assert len(pages) == 128
+    assert len(pages) == 131
     for f in pages:
         s = f.read_text()
         assert '<p class="old" id="old" role="status" hidden></p>' in s and 'id="broken" role="alert">화면을 움직이는 파일을 받지 못했어요. 아래 심사 결과는 그대로' in s, f

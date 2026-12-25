@@ -1,7 +1,5 @@
 # AI는 우리 집에 댕냥이가 있는 걸 몰라요
 
-![ai-daengnyang](docs/images/cover.png)
-
 <img src="assets/shots/party-ready.jpg" width="300" alt="고양이 앞에 손님 여섯이 화분을 들고 섰고, 첫 화분을 받을지 묻는 휴대폰 첫 화면">
 
 AI가 권한 화분을 집에 들이기 전에 우리 집 고양이나 개가 심사합니다. 첫 화면에서 바로 첫 화분을 고르고, 다음부터는 **폰을 왼쪽으로 기울여 돌려보내거나 오른쪽으로 기울여 받습니다.** 고를 때마다 우리 아이가 정답을 알려 줍니다. 단추와 밀기로도 됩니다. 화분은 GenRank.com이 주마다 재는 실제 AI 답에서 맨 먼저 나온 식물이고, 정답은 독성 자료와 맞춘 것입니다. 집에 있는 식물, 약, 초콜릿도 이름으로 찾아볼 수 있습니다. 수의사 검수 전입니다.
@@ -24,16 +22,18 @@ AI가 권한 화분을 집에 들이기 전에 우리 집 고양이나 개가 �
 
 심사가 끝나면 이번엔 사람이 판정받습니다. 독성 화분을 받았으면 **고양이나 개가 집사에게 내용증명을 보냅니다.** 받은 화분이 사실, 9주 기록이 증거, 같은 질문 답의 비독성 식물이 요구, 다음 측정일이 기한입니다. 둘 다 키우면 공동 명의입니다. 약과 초콜릿은 편지로 만들지 않습니다.
 
+그 아래에서 **손님에게 보낼 선물 안내장**도 만듭니다. AI에게 선물을 물어볼 손님도 우리 집에 댕냥이가 있는 걸 모르니, 사 오기 전에 "이건 가져오지 말아 주세요"와 "이런 건 환영해요"(비독성만)를 우리 아이 이름으로 보냅니다. 손님이 자기 AI에 붙여 넣을 말도 들어 있습니다. 고양이가 있으면 [백합 안내](docs/limits.md)를 붙입니다.
+
 ## 결과 다음에 할 일, 다시 올 이유
 
-- **할 일**: 같은 답에서 비독성 식물 고르기, 우리 집 목록에 담기, 먹었으면 병원에 말할 문장 복사와 24시 동물병원 찾기, 내용증명 보내기.
+- **할 일**: 같은 답에서 비독성 식물 고르기, 우리 집 목록에 담기, 먹었으면 병원에 말할 문장 복사와 24시 동물병원 찾기, 내용증명 보내기, 손님에게 선물 안내장 보내기.
 - **다시 여는 때**: AI에게 식물, 약, 초콜릿을 추천받을 때마다, 그리고 측정마다 새 회가 열릴 때. 다음 회 날짜를 캘린더에 넣고, 내가 맞힌 기록이 폰에 쌓입니다. 다시 열면 새로 걸리는 이름이 맨 위에 뜹니다.
 
 ## 휴대폰
 
 <img src="assets/shots/phones.jpg" alt="320x568과 430x932의 시작, 심사, 결과 화면">
 
-갤럭시 노트9 실제 화면([확인한 32가지](docs/device.md))
+갤럭시 노트9 실제 화면([확인한 34가지](docs/device.md))
 
 <img src="assets/shots/galaxy.jpg" alt="노트9 화면 네 장">
 
@@ -83,7 +83,7 @@ AI가 권한 화분을 집에 들이기 전에 우리 집 고양이나 개가 �
 빌드는 Python 3.9 이상의 표준 라이브러리만 씁니다. 테스트에는 pytest, Node.js, Playwright가 필요합니다.
 
 ```sh
-python3 build.py                                # dist/에 128쪽
+python3 build.py                                # dist/에 131쪽
 python3 tests/serve.py 8000                     # dist/를 여는 서버
 python3 -m pytest
 node tests/browser.mjs http://localhost:8000    # 실제로 눌러 보는 확인
@@ -117,7 +117,8 @@ node tests/browser.mjs http://localhost:8000    # 실제로 눌러 보는 확인
 | 찾은 이름이 없음 | "여기 없다고 괜찮은 게 아니에요. AI 답에 나온 이름 중에 없을 뿐이에요." 그 옆에 ASPCA 목록 링크 셋 | `messages.js`의 `showState("empty")` | <img src="assets/shots/state-empty.jpg" width="150" alt="없는 이름이라는 안내와 ASPCA 목록 링크"> |
 | 4초 넘게 걸림 | "4초가 넘었습니다. 연결이 느린 것 같아요. 계속 읽고 있으니 조금만 기다려 주세요." | `messages.js`의 `readOrTell()` | <img src="assets/shots/state-slow.jpg" width="150" alt="4초가 넘었고 계속 읽고 있다는 안내"> |
 | 읽지 못했거나 20초 넘게 답이 없음 | "이름 자료를 읽지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요."와 "다시 시도" 단추 | `messages.js`의 `readOrTell()` | <img src="assets/shots/state-fail.jpg" width="150" alt="이름 자료를 읽지 못했다는 안내와 다시 시도 단추"> |
-| GenRank.com API 오류로 새 측정을 받지 못함 | "12월 27일 측정을 아직 받지 못했어요. 지금 보이는 것은 12월 20일에 잰 지난 자료예요." 모든 쪽 맨 위 | `messages.js`의 `showOld()` | <img src="assets/shots/state-old.jpg" width="150" alt="지난 자료라는 맨 위 노란 띠"> |
+| GenRank.com API 오류로 갱신이 실패함 | 실패한 날부터 "12월 28일에 GenRank.com API에서 새 측정을 확인하지 못했어요." | `messages.js`의 `showOld()` | 같은 띠 |
+| 자료가 9일을 넘김 | "12월 27일 측정을 아직 받지 못했어요. 지금 보이는 것은 12월 20일에 잰 지난 자료예요." 모든 쪽 맨 위 | `messages.js`의 `showOld()` | <img src="assets/shots/state-old.jpg" width="150" alt="지난 자료라는 맨 위 노란 띠"> |
 | 기울기 센서가 없거나 사용을 거절함 | "지금은 기울이기를 쓸 수 없어요. 단추로 골라 주세요." | `party.js`의 `noTilt()` | <img src="assets/shots/state-tilt.jpg" width="150" alt="기울이기 대신 단추로 고르라는 안내"> |
 | 없는 주소 | "주소가 잘렸거나, 새 측정에서 빠진 이름이라 쪽이 없어졌어요. 쪽이 없다고 괜찮은 이름이라는 뜻은 아니에요." | `build.py`의 `lost_page()` | <img src="assets/shots/state-lost.jpg" width="150" alt="없는 주소라는 안내"> |
 
@@ -133,16 +134,7 @@ GENRANK_API_KEY=... python3 weekly_update.py
 
 ## 주소와 검색
 
-홈 1쪽, 질문 `/q/<slug>/` 20쪽, 항목 `/item/<id>/` 107쪽이 저마다 제목, 설명, 공유 그림, 대표 주소를 가집니다. `sitemap.xml`에 128쪽이 모두 있고, 판정과 출처는 JavaScript 없이도 읽힙니다.
-
-## 한눈에 보는 동작
-
-<img src="docs/tour/tour.gif" alt="고양이와 개가 심사하는 화분 — AI가 권한 식물을 독성 자료와 맞춰, 우리 집에 들여도 되는지 알려 준다" width="960">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/tour/map-dark.png">
-  <img src="docs/tour/map-light.png" alt="고양이와 개가 심사하는 화분 — AI가 권한 식물을 독성 자료와 맞춰, 우리 집에 들여도 되는지 알려 준다">
-</picture>
+홈 1쪽, 카테고리 `/c/<이름>/` 3쪽, 질문 `/q/<slug>/` 20쪽, 항목 `/item/<id>/` 107쪽이 저마다 제목, 설명, 공유 그림, 대표 주소를 가집니다. `sitemap.xml`에 131쪽이 모두 있고, 판정과 출처는 JavaScript 없이도 읽힙니다.
 
 ## 한계
 

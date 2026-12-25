@@ -340,3 +340,13 @@ html:not(.js) .party :is(.judges, .p-ask, .p-acts, .p-now, .plate), .js [data-st
 .letter li { display: grid; grid-template-columns: 42px 1fr; gap: 6px; padding: 9px 0; border-top: 1px solid var(--ink); font-size: 15px; line-height: 1.5; word-break: keep-all; }
 .letter li > b { font: 400 17px/1.35 var(--disp); color: #a92417; }
 .l-foot { padding-top: 9px; border-top: 1px solid var(--ink); font-size: 13.500px; line-height: 1.5; }
+
+/* 결과 아래의 선물 안내장. 심사가 끝나야 보인다 */
+.js .party:not([data-step=done]) ~ .invite { display: none; }
+.invite { padding: 0 14px 22px; background: var(--wood); }
+.invite .in { max-width: 640px; margin: auto; padding: 9px 18px 10px; background: #fffdf4; border: 2px solid var(--ink); font-size: 14px; line-height: 1.4; letter-spacing: -.03em; word-break: keep-all; overflow-wrap: anywhere; }
+.invite h2 { font: 400 20px/1.2 var(--disp); letter-spacing: -.02em; text-wrap: balance; }
+.invite p { margin-top: 4px; }
+.i-no b { color: #a92417; }
+.i-yes b { color: #14613d; }
+#guide { width: 100%; min-height: 46px; margin-top: 7px; background: #14613d; color: #fff; border: 2px solid var(--ink); border-radius: 10px; font: 400 19px/1.2 var(--disp); }

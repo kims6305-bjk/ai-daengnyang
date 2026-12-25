@@ -10,6 +10,7 @@ const MSG = {
   "empty": { "when": "찾은 이름이 하나도 없음", "say": "<b>여기 없다고 괜찮은 게 아니에요.</b> AI 답에 나온 이름 중에 없을 뿐이에요. {lists} 띄어쓰기를 빼거나 일부만 넣으면 찾을 때도 있어요." },
   "part": { "when": "그 낱말이 든, 아직 판정하지 못한 이름만 찾음", "say": "이 낱말이 든 이름만 찾았고, 아직 판정하지 못한 것들이에요. 찾으신 것 자체는 AI 답에 없을 수 있어요. <b>여기 없다고 괜찮은 게 아니에요.</b> {lists}" },
   "old": { "when": "GenRank.com API에서 새 측정을 받지 못해 자료가 9일을 넘김. 모든 쪽 맨 위", "say": "{next} 측정을 아직 받지 못했어요. 지금 보이는 것은 {week}에 잰 지난 자료예요." },
+  "failed": { "when": "GenRank.com API 오류로 갱신이 실패한 바로 그날부터. 모든 쪽 맨 위", "say": "{on}에 GenRank.com API에서 새 측정을 확인하지 못했어요. 지금 보이는 것은 {week}에 잰 자료예요." },
   "lost": { "when": "없는 주소", "say": "주소가 잘렸거나, 새 측정에서 빠진 이름이라 쪽이 없어졌어요. <b>쪽이 없다고 괜찮은 이름이라는 뜻은 아니에요.</b>" },
   "badlist": { "when": "받은 목록 주소가 잘못됐거나 잘림", "say": "공유 주소가 잘못됐거나 중간에 잘렸습니다. 보낸 분께 주소를 다시 받아 주세요. 이 기기에 있던 목록은 그대로입니다." },
   "badlink": { "when": "질문과 항목 쪽에서 주소 뒤의 몸무게가 잘못됨", "say": "공유 주소가 잘못됐습니다. 보낸 분께 다시 받아 주세요." },
@@ -40,13 +41,14 @@ async function readOrTell(url) {
   } finally { clearTimeout(slow); clearTimeout(late); }
 }
 
-/** 새 측정을 받지 못해 자료가 9일을 넘기면 모든 쪽 맨 위에 지난 자료라고 띄운다. 측정일은 일요일, 갱신은 월요일이다. */
-function showOld(week) {
+/** 갱신이 실패했으면(failed는 실패한 날) 바로, 실패 기록이 없어도 자료가 9일을 넘기면 모든 쪽 맨 위에 띄운다. 측정일은 일요일, 갱신은 월요일이다. */
+function showOld(week, failed) {
   const d = new Date(`${week}T00:00:00`), ko = (d) => `${d.getMonth() + 1}월 ${d.getDate()}일`, was = ko(d);
-  $("#old").hidden = Date.now() < d.getTime() + 9 * 864e5;
+  const late = Date.now() >= d.getTime() + 9 * 864e5;
+  $("#old").hidden = !late && !failed;
   if ($("#old").hidden) return;
   d.setDate(d.getDate() + 7);
-  $("#old").innerHTML = `${MSG.old.say.replace("{next}", ko(d)).replace("{week}", was)} <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com에서 최신 답 보기</a>`;
+  $("#old").innerHTML = `${(late ? MSG.old.say : MSG.failed.say).replace("{next}", ko(d)).replace("{on}", failed ? ko(new Date(`${failed}T00:00:00`)) : "").replace("{week}", was)} <a href="https://www.genrank.com/ko-kr" rel="noopener">GenRank.com에서 최신 답 보기</a>`;
 }
 
 /** 받은 주소가 잘못됐을 때. 홈에서는 목록 칸에, 다른 쪽에서는 아래에 잠깐 띄운다. */

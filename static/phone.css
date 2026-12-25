@@ -183,3 +183,18 @@
 @media (max-width: 899px) { .js .party[data-step=done] ~ .found-out .g9 { display: none; } }
 
 @media (max-width: 899px) { .g9 .how { margin-top: 2px; } .g9 .gift { margin-top: 4px; } }  /* 한 문장 늘어난 만큼 여백을 줄여 홈을 7,000px 안에 둔다 */
+
+/* 안내장 칸이 늘어난 만큼 폰에서 편지와 발견의 여백을 줄여 홈 길이를 지킨다. 글은 줄이지 않는다 */
+@media (max-width: 899px) {
+  .letter { padding: 8px 14px 8px; }
+  .letter article { padding: 12px 14px 8px; }
+  .letter .paw { top: 8px; right: 10px; width: 48px; height: 48px; }
+  .letter h2 { margin: 3px 54px 2px 0; font-size: 23px; }
+  .letter ol { margin-top: 6px; }
+  .letter li { grid-template-columns: 38px 1fr; gap: 4px; padding: 4px 0; font-size: 14.500px; line-height: 1.42; letter-spacing: -.03em; }
+  .l-foot { padding-top: 5px; font-size: 13px; line-height: 1.4; letter-spacing: -.03em; }
+  .found-out { padding-top: 12px; padding-bottom: 8px; }
+  .invite { padding-bottom: 6px; }
+  .invite .in { padding: 8px 14px 9px; }
+  .letter { padding: 6px 14px; }
+}

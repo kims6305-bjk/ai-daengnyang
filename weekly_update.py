@@ -79,6 +79,15 @@ def update(base_url, data=build.SHARED, dist=build.ROOT / "dist", get=fetch):
     return True
 
 
+def note_failure(data=build.SHARED, on=None):
+    """실패한 날을 failed.json에 남기면 다음 빌드부터 모든 쪽 맨 위에 뜬다. on이 없으면(다시 성공) 지운다."""
+    f = data / "failed.json"
+    if on:
+        f.write_text(json.dumps({"on": on}))
+    else:
+        f.unlink(missing_ok=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default=build.BASE_URL)
@@ -86,6 +95,9 @@ if __name__ == "__main__":
     if not os.environ.get("GENRANK_API_KEY"):
         sys.exit("GENRANK_API_KEY 환경변수가 없습니다. 자료는 그대로입니다.")
     try:
-        print("새 측정 주를 반영했습니다." if update(args.base_url) else "새 측정 주가 아직 없습니다. 자료는 그대로입니다.")
+        new = update(args.base_url)
+        note_failure()
+        print("새 측정 주를 반영했습니다." if new else "새 측정 주가 아직 없습니다. 자료는 그대로입니다.")
     except Exception as e:
+        note_failure(on=time.strftime("%Y-%m-%d", time.gmtime(time.time() + 9 * 3600)))  # 한국 날짜
         sys.exit(f"받지 못했습니다. 지난 자료를 그대로 둡니다: {type(e).__name__}: {e}")
